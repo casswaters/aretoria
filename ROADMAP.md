@@ -50,6 +50,8 @@ Captain's Log (casswaters/modern-era-calendar) no longer carries its own copy of
 - A light link with Captain's Log entries (for example, the virtue you reflected on today).
 - Short guided walk for first-time visitors (portal → hub → one realm → Hall).
 
+- Inspiration (Cassidy, 2026-11-30): Aphelion Station (https://aphelion.pplx.app), a browser arena shooter built by AI/SI agents, shared via https://x.com/beffjezos/status/2127464707946848540. Takeaway: rich real-time shader effects (glowing bolts, trails, lightning) can run in a plain browser page. Echo only, for the game-like realm idea; not a plan or a feature until Cassidy says so.
+
 ## Open decisions (waiting on Cassidy)
 - None open right now.
 
