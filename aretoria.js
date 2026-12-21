@@ -849,10 +849,17 @@ function layoutHub() {
       return pts;
     };
 
-    const placed = [
-      ...placeTier(lowerIds, lowerY),
-      ...placeTier(upperIds, upperY)
-    ];
+    const lowerPlaced = placeTier(lowerIds, lowerY);
+    const upperPlaced = placeTier(upperIds, upperY);
+    // Give Transcendence's tether a clean golden corridor down the right exterior of Wisdom's door
+    const wisPt = lowerPlaced.find((p) => p.id === 'wisdom');
+    const humPt = lowerPlaced.find((p) => p.id === 'humanity');
+    if (wisPt) {
+      const maxWisX = w - wisPt.halfW - 18;
+      const minWisX = humPt ? humPt.x + humPt.halfW + wisPt.halfW + 6 : wisPt.halfW;
+      wisPt.x = Math.max(minWisX, Math.min(wisPt.x, maxWisX));
+    }
+    const placed = [...lowerPlaced, ...upperPlaced];
 
     const tetherLines = [];
     for (const pt of placed) {
@@ -865,10 +872,20 @@ function layoutHub() {
       g.style.animationDelay = '';
       g.querySelectorAll('.ar-gate-name, .ar-gate-sub').forEach((el) => { el.style.translate = ''; });
       const startY = y + halfH - 2;
-      const midY = (startY + pt.sy) * 0.55;
+      let pathD;
+      if (pt.id === 'transcendence' && wisPt) {
+        const outerX = Math.min(w - 5, Math.max(wisPt.x + wisPt.halfW + 10, pt.sx - 2));
+        const startX = Math.min(w - 8, pt.x + 28);
+        const c1y = startY + (wisPt.y - startY) * 0.45;
+        const c2y = wisPt.y + halfH + 14;
+        pathD = `M ${startX.toFixed(1)} ${startY.toFixed(1)} C ${outerX.toFixed(1)} ${c1y.toFixed(1)} ${outerX.toFixed(1)} ${c2y.toFixed(1)} ${pt.sx.toFixed(1)} ${pt.sy.toFixed(1)}`;
+      } else {
+        const midY = (startY + pt.sy) * 0.55;
+        pathD = `M ${pt.x.toFixed(1)} ${startY.toFixed(1)} Q ${pt.x.toFixed(1)} ${midY.toFixed(1)} ${pt.sx.toFixed(1)} ${pt.sy.toFixed(1)}`;
+      }
       tetherLines.push(
         `<g class="ar-tether" data-realm="${pt.id}">` +
-          `<path d="M ${pt.x.toFixed(1)} ${startY.toFixed(1)} Q ${pt.x.toFixed(1)} ${midY.toFixed(1)} ${pt.sx.toFixed(1)} ${pt.sy.toFixed(1)}" fill="none" stroke="url(#ar-tg)" stroke-width="1.25"/>` +
+          `<path d="${pathD}" fill="none" stroke="url(#ar-tg)" stroke-width="1.25"/>` +
           `<circle cx="${pt.sx.toFixed(1)}" cy="${pt.sy.toFixed(1)}" r="5.5" fill="url(#ar-tglow)"/>` +
           `<circle cx="${pt.sx.toFixed(1)}" cy="${pt.sy.toFixed(1)}" r="2.2" fill="#fff8de"/>` +
         `</g>`
