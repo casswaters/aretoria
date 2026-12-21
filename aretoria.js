@@ -29,19 +29,19 @@ import {
   guardianRole, guardianLine, guardianPortraitPath, irishnuPortraitPath, realmBackdropPath, HUB_ART, IRISHNU_AVATAR,
   mobileArtPath, pickArtPath, ART_MOBILE_MQ, ARRIVAL, arrivalWindow,
   NAME_KEY, NAME_ASKED_KEY, FIRST_VISIT_KEY, REALM_ORDER, NAME_MAX, NAME_FALLBACK, cleanName, nameForms, guideName, guideLabel, GUIDE_ART, GUIDE_KEY, isFamilyGuide
-} from './aretoria-data.js?v=60';
-import { SCENES, figureSvg, FIGURE_FOR, gateGlyph } from './aretoria-art.js?v=60';
-import { sound } from './aretoria-audio.js?v=60';
+} from './aretoria-data.js?v=61';
+import { SCENES, figureSvg, FIGURE_FOR, gateGlyph } from './aretoria-art.js?v=61';
+import { sound } from './aretoria-audio.js?v=61';
 import {
   ARCHETYPES, LANDMARKS, CROSSROADS, loadWorldState, saveWorldState, computeLight, realmProgress,
   kindleVirtue, dailyTrialFor, drawVirtue, forgeQuest, toggleQuestStep,
   markConsultedForRealmOrVirtue, completeQuest, removeQuest, unlockedLandmarks,
   placeLandmark, exportWorldState, importWorldState, formatCaptainsLogSummary,
   pilgrimRank, dominantTemple, chooseCrossroads, guideWhisper, sanctuary3DModel
-} from './aretoria-world.js?v=60';
-import { mountCitadel, mountAttunement } from './aretoria-citadel.js?v=60';
+} from './aretoria-world.js?v=61';
+import { mountCitadel, mountAttunement } from './aretoria-citadel.js?v=61';
 
-const VERSION = 60;
+const VERSION = 61;
 const MET_KEY = 'mec-aretoria:met-irishnu';
 const FIRST_SESSION_KEY = 'mec-aretoria:first-visit-session'; // sessionStorage: this visit (browser session) began as the first
 
@@ -897,6 +897,7 @@ function layoutHub() {
       tetherLines.push(
         `<g class="ar-tether" data-realm="${pt.id}">` +
           `<path d="${pathD}" fill="none" stroke="url(#ar-tg)" stroke-width="1.25"/>` +
+          `<path class="ar-glint" d="${pathD}" pathLength="100" fill="none" stroke="#fff6dc" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="6 94"/>` +
           `<circle cx="${pt.sx.toFixed(1)}" cy="${pt.sy.toFixed(1)}" r="5.5" fill="url(#ar-tglow)"/>` +
           `<circle cx="${pt.sx.toFixed(1)}" cy="${pt.sy.toFixed(1)}" r="2.2" fill="#fff8de"/>` +
         `</g>`
@@ -917,9 +918,11 @@ function layoutHub() {
       shGate.style.animationDelay = '';
       shGate.querySelectorAll('.ar-gate-name, .ar-gate-sub').forEach((el) => { el.style.translate = ''; });
       const bridgeTopY = toScreen([288, 706])[1];
+      const shD = `M ${shX.toFixed(1)} ${(shY - shHalfH + 2).toFixed(1)} Q ${bsx.toFixed(1)} ${((shY - shHalfH + bridgeTopY) / 2).toFixed(1)} ${bsx.toFixed(1)} ${bridgeTopY.toFixed(1)}`;
       tetherLines.push(
         `<g class="ar-tether" data-realm="shadow">` +
-          `<path d="M ${shX.toFixed(1)} ${(shY - shHalfH + 2).toFixed(1)} Q ${bsx.toFixed(1)} ${((shY - shHalfH + bridgeTopY) / 2).toFixed(1)} ${bsx.toFixed(1)} ${bridgeTopY.toFixed(1)}" fill="none" stroke="url(#ar-tg)" stroke-width="1.15" stroke-dasharray="2 3"/>` +
+          `<path d="${shD}" fill="none" stroke="url(#ar-tg)" stroke-width="1.15" stroke-dasharray="2 3"/>` +
+          `<path class="ar-glint" d="${shD}" pathLength="100" fill="none" stroke="#fff6dc" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="6 94"/>` +
           `<circle cx="${bsx.toFixed(1)}" cy="${bridgeTopY.toFixed(1)}" r="4.5" fill="url(#ar-tglow)"/>` +
           `<circle cx="${bsx.toFixed(1)}" cy="${bridgeTopY.toFixed(1)}" r="1.9" fill="#e8dcc2"/>` +
         `</g>`
@@ -1186,7 +1189,7 @@ class FX {
     for (const p of this.parts) {
       let a = p.a;
       if (p.kind === 'blob') { g.globalAlpha = a; const s = this.sprite(p.c); g.drawImage(s, p.x - p.r, p.y - p.r * 0.5, p.r * 2, p.r); continue; }
-      if (p.kind === 'star') a = 0.35 + 0.65 * Math.abs(Math.sin(p.ph * 1.3));
+      if (p.kind === 'star') a = 0.35 + 0.325 * (1 + Math.sin(p.ph * 1.3));
       else if (p.kind === 'ember') a = Math.max(0, Math.min(1, p.y / this.h)) * (0.6 + 0.4 * Math.sin(p.ph * 9));
       else if (p.kind === 'firefly') a = 0.2 + 0.8 * Math.max(0, Math.sin(p.ph * 2));
       else if (p.kind === 'dim') a = 0.3 + 0.3 * Math.sin(p.ph * 7) * Math.sin(p.ph * 3);
@@ -1194,7 +1197,7 @@ class FX {
       g.globalAlpha = Math.max(0, a);
       if (p.kind === 'lantern') { this.lantern(g, p); continue; }
       if (p.kind === 'scroll') { this.scroll(g, p); continue; }
-      const s = this.sprite(p.c), rr = p.r * (p.kind === 'dim' ? 6 : 4);
+      const s = this.sprite(p.c), rr = p.r * (p.kind === 'dim' ? 6 : 4) * (1 + 0.12 * Math.sin(p.ph * 1.1));
       g.drawImage(s, p.x - rr, p.y - rr, rr * 2, rr * 2);
     }
     if (this.meteor) {
