@@ -29,19 +29,19 @@ import {
   guardianRole, guardianLine, guardianPortraitPath, irishnuPortraitPath, realmBackdropPath, HUB_ART, IRISHNU_AVATAR,
   mobileArtPath, pickArtPath, ART_MOBILE_MQ, ARRIVAL, arrivalWindow,
   NAME_KEY, NAME_ASKED_KEY, FIRST_VISIT_KEY, REALM_ORDER, NAME_MAX, NAME_FALLBACK, cleanName, nameForms, guideName, guideLabel, GUIDE_ART, GUIDE_KEY, isFamilyGuide
-} from './aretoria-data.js?v=59';
-import { SCENES, figureSvg, FIGURE_FOR, gateGlyph } from './aretoria-art.js?v=59';
-import { sound } from './aretoria-audio.js?v=59';
+} from './aretoria-data.js?v=60';
+import { SCENES, figureSvg, FIGURE_FOR, gateGlyph } from './aretoria-art.js?v=60';
+import { sound } from './aretoria-audio.js?v=60';
 import {
   ARCHETYPES, LANDMARKS, CROSSROADS, loadWorldState, saveWorldState, computeLight, realmProgress,
   kindleVirtue, dailyTrialFor, drawVirtue, forgeQuest, toggleQuestStep,
   markConsultedForRealmOrVirtue, completeQuest, removeQuest, unlockedLandmarks,
   placeLandmark, exportWorldState, importWorldState, formatCaptainsLogSummary,
   pilgrimRank, dominantTemple, chooseCrossroads, guideWhisper, sanctuary3DModel
-} from './aretoria-world.js?v=59';
-import { mountCitadel, mountAttunement } from './aretoria-citadel.js?v=59';
+} from './aretoria-world.js?v=60';
+import { mountCitadel, mountAttunement } from './aretoria-citadel.js?v=60';
 
-const VERSION = 59;
+const VERSION = 60;
 const MET_KEY = 'mec-aretoria:met-irishnu';
 const FIRST_SESSION_KEY = 'mec-aretoria:first-visit-session'; // sessionStorage: this visit (browser session) began as the first
 
@@ -851,13 +851,24 @@ function layoutHub() {
 
     const lowerPlaced = placeTier(lowerIds, lowerY);
     const upperPlaced = placeTier(upperIds, upperY);
-    // Give Transcendence's tether a clean golden corridor down the right exterior of Wisdom's door
-    const wisPt = lowerPlaced.find((p) => p.id === 'wisdom');
+    // v81.3: match the Humanity <-> Temperance diagonal rhythm across Courage <-> Justice and Wisdom <-> Transcendence
+    const couPt = lowerPlaced.find((p) => p.id === 'courage');
     const humPt = lowerPlaced.find((p) => p.id === 'humanity');
-    if (wisPt) {
-      const maxWisX = w - wisPt.halfW - 18;
-      const minWisX = humPt ? humPt.x + humPt.halfW + wisPt.halfW + 6 : wisPt.halfW;
-      wisPt.x = Math.max(minWisX, Math.min(wisPt.x, maxWisX));
+    const wisPt = lowerPlaced.find((p) => p.id === 'wisdom');
+    const jusPt = upperPlaced.find((p) => p.id === 'justice');
+    const temPt = upperPlaced.find((p) => p.id === 'temperance');
+    const traPt = upperPlaced.find((p) => p.id === 'transcendence');
+    if (humPt && temPt) {
+      const pairDx = Math.max(24, temPt.x - humPt.x);
+      if (couPt && jusPt) {
+        const maxCouX = humPt.x - humPt.halfW - couPt.halfW - 6;
+        couPt.x = Math.min(maxCouX, Math.max(couPt.halfW, jusPt.x - pairDx));
+      }
+      if (wisPt && traPt) {
+        const minWisX = humPt.x + humPt.halfW + wisPt.halfW + 6;
+        const maxWisX = w - wisPt.halfW - 18;
+        wisPt.x = Math.max(minWisX, Math.min(maxWisX, traPt.x - pairDx));
+      }
     }
     const placed = [...lowerPlaced, ...upperPlaced];
 
