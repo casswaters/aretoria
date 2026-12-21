@@ -5,7 +5,7 @@
 import {
   REALMS, REALM_ORDER, SHADOW_ID, VIRTUES,
   virtueBySlug, advisorTitle, guideLabel
-} from './aretoria-data.js?v=58';
+} from './aretoria-data.js?v=59';
 
 const realmById = (id) => REALMS.find((r) => r.id === id) || null;
 
@@ -17,42 +17,78 @@ export const ARCHETYPES = Object.freeze([
     realm: 'courage',
     label: 'A hard conversation or fear',
     prompt: 'Name the thing you have been putting off.',
-    act: 'Take one honest five-minute step toward it today before the day closes.'
+    act: 'Take one honest five-minute step toward it today before the day closes.',
+    acts: [
+      'Open the message or step into the room and deliver the first honest sentence before dusk.',
+      'Set a five-minute timer and do the single part of this you have been circling around all week.',
+      'Name the exact fear out loud, then take the smallest real action that moves through it.',
+      'Stop rehearsing the worst case and put one concrete move on the calendar today.'
+    ]
   },
   {
     id: 'unfair',
     realm: 'justice',
     label: 'An unfair or tangled situation',
     prompt: 'What needs to be set straight or spoken plainly?',
-    act: 'State what is fair in one clear sentence, in writing or aloud, without sharpness.'
+    act: 'State what is fair in one clear sentence, in writing or aloud, without sharpness.',
+    acts: [
+      'Write down the plain facts without heat, then state what a level scale requires in one sentence.',
+      'Keep one overdue promise or draw one clean boundary before the day ends.',
+      'Speak up for the person or principle getting shorted, using calm, undeniable words.',
+      'Own your exact piece of the tangle first, then name what needs to change next.'
+    ]
   },
   {
     id: 'bond',
     realm: 'humanity',
     label: 'A strained bond or someone who needs care',
     prompt: 'Who is on your mind right now?',
-    act: 'Reach out with one unhurried gesture of warmth, listening, or gratitude today.'
+    act: 'Reach out with one unhurried gesture of warmth, listening, or gratitude today.',
+    acts: [
+      'Send an unhurried note or call them with zero agenda except making sure they feel seen.',
+      'Ask one honest question about what they are carrying, and listen all the way through without fixing it.',
+      'Lift one small practical burden off their plate today without making a show of it.',
+      'Offer a genuine word of thanks or warmth before pride talks you out of it.'
+    ]
   },
   {
     id: 'scattered',
     realm: 'temperance',
     label: 'Feeling scattered or stretched thin',
     prompt: 'What is pulling your attention in too many directions?',
-    act: 'Drop one nonessential obligation today and guard twenty quiet minutes for what matters.'
+    act: 'Drop one nonessential obligation today and guard twenty quiet minutes for what matters.',
+    acts: [
+      'Cut one low-value task from today on purpose and protect twenty phone-free minutes for the real work.',
+      'Clear one cluttered surface or tab stack, take three slow breaths, and finish a single thing cleanly.',
+      'Say a polite, direct no to one extra pull on your time before your evening evaporates.',
+      'Step away from the noise for fifteen unhurried minutes and return at half your usual speed.'
+    ]
   },
   {
     id: 'decision',
     realm: 'wisdom',
     label: 'A messy decision with unclear stakes',
     prompt: 'What choice sits in front of you?',
-    act: 'Write down the two real options, name the worst honest outcome of each, and pick your next step.'
+    act: 'Write down the two real options, name the worst honest outcome of each, and pick your next step.',
+    acts: [
+      'Put the two real paths on paper, name the honest cost of each, and commit to one testable next step.',
+      'Ask one trusted person the question you have been avoiding, then decide before the week closes.',
+      'Separate what you actually know from what you are guessing, and act on the first solid fact.',
+      'Picture looking back at this choice a year from now, then take the first step toward that view.'
+    ]
   },
   {
     id: 'drift',
     realm: 'transcendence',
     label: 'Losing sight of what matters most',
     prompt: 'What feels far away today?',
-    act: 'Step outside or sit in stillness for five minutes and name one thing worth building toward.'
+    act: 'Step outside or sit in stillness for five minutes and name one thing worth building toward.',
+    acts: [
+      'Step outside without a screen for five minutes, look up, and name one quiet gift still holding you up.',
+      'Spend twenty focused minutes on something you are building for its own worth, not for applause.',
+      'Thank someone whose quiet help carried you further than you noticed at the time.',
+      'Pause in the middle of the rush and treat one ordinary hour today as if it were sacred.'
+    ]
   }
 ]);
 
@@ -269,19 +305,55 @@ function hashStr(str) {
   return h >>> 0;
 }
 
+const TRIAL_INVITES = {
+  courage: [
+    (v) => 'Step toward the friction with ' + v.name.toLowerCase() + ' today: ' + v.ask,
+    (v) => 'Put ' + v.name.toLowerCase() + ' to work before the day closes. ' + v.ask,
+    (v) => 'Test your footing on ' + v.name.toLowerCase() + ' in the real world today: ' + v.ask
+  ],
+  justice: [
+    (v) => 'Hold the scale level with ' + v.name.toLowerCase() + ' today: ' + v.ask,
+    (v) => 'Bring ' + v.name.toLowerCase() + ' into one real conversation or decision today. ' + v.ask,
+    (v) => 'Let ' + v.name.toLowerCase() + ' set the standard today: ' + v.ask
+  ],
+  humanity: [
+    (v) => 'Carry ' + v.name.toLowerCase() + ' into one real human moment today: ' + v.ask,
+    (v) => 'Offer ' + v.name.toLowerCase() + ' without waiting to be asked. ' + v.ask,
+    (v) => 'Warm the room with ' + v.name.toLowerCase() + ' today: ' + v.ask
+  ],
+  temperance: [
+    (v) => 'Steady your pace with ' + v.name.toLowerCase() + ' today: ' + v.ask,
+    (v) => 'Make room for ' + v.name.toLowerCase() + ' before the noise takes over. ' + v.ask,
+    (v) => 'Practice quiet restraint through ' + v.name.toLowerCase() + ' today: ' + v.ask
+  ],
+  wisdom: [
+    (v) => 'Look closer through ' + v.name.toLowerCase() + ' today: ' + v.ask,
+    (v) => 'Pause long enough for ' + v.name.toLowerCase() + ' to speak. ' + v.ask,
+    (v) => 'Turn the Prism toward ' + v.name.toLowerCase() + ' today: ' + v.ask
+  ],
+  transcendence: [
+    (v) => 'Lift your eyes with ' + v.name.toLowerCase() + ' today: ' + v.ask,
+    (v) => 'Leave space for ' + v.name.toLowerCase() + ' in the middle of an ordinary day. ' + v.ask,
+    (v) => 'Let ' + v.name.toLowerCase() + ' widen your horizon today: ' + v.ask
+  ]
+};
+
 export function dailyTrialFor(isoDate, salt = 0) {
-  const idx = hashStr(`${isoDate}:trial:${salt}`) % VIRTUES.length;
+  const h = hashStr(isoDate + ':trial:' + salt);
+  const idx = h % VIRTUES.length;
   const v = VIRTUES[idx];
   const r = realmById(v.realm);
   const arch = ARCHETYPES.find((a) => a.realm === v.realm) || ARCHETYPES[0];
+  const pool = TRIAL_INVITES[v.realm] || TRIAL_INVITES.wisdom;
+  const invite = pool[h % pool.length](v);
   return {
     isoDate,
     salt,
     virtue: v,
     realm: r,
     archetype: arch,
-    title: `Trial of ${v.name}`,
-    invite: `Practice ${v.name.toLowerCase()} today: ${v.essence.charAt(0).toLowerCase()}${v.essence.slice(1)}`
+    title: 'Trial of ' + v.name,
+    invite
   };
 }
 
@@ -300,15 +372,27 @@ export function drawVirtue(state, isoDate, rand = Math.random) {
   return { state: next, virtue: pick };
 }
 
+const REALM_STEP_COPY = {
+  courage: { consult: (t) => 'Meet ' + t + ' at the Forge of Valor', seal: (n) => 'Return with one honest line and hammer ' + n + ' into your Sanctuary.' },
+  justice: { consult: (t) => 'Weigh this with ' + t + ' in the Citadel of Equity', seal: (n) => 'Record what held true and seal ' + n + ' into your Sanctuary.' },
+  humanity: { consult: (t) => 'Sit with ' + t + ' in the Oasis of Empathy', seal: (n) => 'Note what shifted and seal ' + n + ' into your Sanctuary.' },
+  temperance: { consult: (t) => 'Find your measure with ' + t + ' in the Garden of Serenity', seal: (n) => 'Write one calm line and seal ' + n + ' into your Sanctuary.' },
+  wisdom: { consult: (t) => 'Look through the Prism with ' + t, seal: (n) => 'Capture what became clearer and seal ' + n + ' into your Sanctuary.' },
+  transcendence: { consult: (t) => 'Look up with ' + t + ' in the Nebula of Awe', seal: (n) => 'Name what endured and seal ' + n + ' into your Sanctuary.' }
+};
+
 function defaultStepsFor(v, archetypeId, focus) {
   const r = realmById(v.realm);
   const arch = ARCHETYPES.find((a) => a.id === archetypeId) || ARCHETYPES.find((a) => a.realm === v.realm) || ARCHETYPES[0];
   const consultTarget = v.portrait ? advisorTitle(v) : r.guardian.name;
-  const focusBit = focus ? ` around "${focus}"` : '';
+  const copy = REALM_STEP_COPY[v.realm] || REALM_STEP_COPY.wisdom;
+  const actPool = Array.isArray(arch.acts) && arch.acts.length ? arch.acts : [arch.act];
+  const chosenAct = actPool[hashStr(v.slug + ':' + (focus || '')) % actPool.length];
+  const focusBit = focus ? ' Focus: ' + focus + '.' : '';
   return [
-    { id: 'consult', label: `Speak with ${consultTarget} in the ${r.name} Realm`, done: false },
-    { id: 'act', label: `${arch.act}${focusBit ? ` Focus: ${focus}.` : ''}`, done: false },
-    { id: 'seal', label: `Return here, write one short line, and seal ${v.name} into your Sanctuary.`, done: false }
+    { id: 'consult', label: copy.consult(consultTarget), done: false },
+    { id: 'act', label: chosenAct + focusBit, done: false },
+    { id: 'seal', label: copy.seal(v.name), done: false }
   ];
 }
 
@@ -887,45 +971,78 @@ export function chooseCrossroads(state, dilemmaId, virtueSlug, isoDate) {
   return { state: withKindle, ok: true, newlyChosen: !already, dilemma: d, option: opt, virtue: v };
 }
 
-export function guideWhisper(state, isoDate) {
+export function guideWhisper(state, isoDate = '') {
   const light = computeLight(state);
   const rank = pilgrimRank(state);
   const active = (state.quests || []).filter((q) => !q.completedAt);
   const dom = dominantTemple(state);
   const cr = Array.isArray(state.crossroads) ? state.crossroads : [];
   const g = guideLabel();
+  const h = hashStr(String(isoDate || 'today') + ':' + light + ':' + cr.length);
   if (active.length) {
+    const q = active[0];
+    const s0 = q.steps && q.steps[0];
+    const s1 = q.steps && q.steps[1];
+    if (s0 && !s0.done) {
+      return { rank, action: 'quests', text: rank + ' · "' + q.title + '" is open. Speak with its advisor first.' };
+    }
+    if (s1 && !s1.done) {
+      return { rank, action: 'quests', text: rank + ' · "' + q.title + '" waits on your real-world step.' };
+    }
+    return { rank, action: 'quests', text: rank + ' · "' + q.title + '" is ready to seal into your Sanctuary.' };
+  }
+  const readyLm = unlockedLandmarks(state).find((l) => l.unlocked && !l.placed);
+  if (readyLm && light >= 3 && (h % 2 === 0)) {
     return {
       rank,
-      action: 'quests',
-      text: `${rank} · "${active[0].title}" awaits your next step.`
+      action: 'sanctuary',
+      text: rank + ' · ' + readyLm.name + ' is ready to rise on your Sanctuary ring.'
     };
   }
   if (light === 0) {
-    return {
-      rank,
-      action: 'quests',
-      text: `${rank} · ${g} invites you to face a Crossroads or kindle your first star.`
-    };
+    const fresh = [
+      rank + ' · ' + g + ' invites you to face a Crossroads or kindle your first star.',
+      rank + ' · Six temples wait around the plaza. Step through a door or draw from the Axis.',
+      rank + ' · Begin with one honest tension at the Crossroads, or meet ' + g + ' at the center.'
+    ];
+    return { rank, action: 'quests', text: fresh[h % fresh.length] };
   }
+  const unlit = REALM_ORDER.filter((id) => realmProgress(state, id).kindled === 0);
   if (light >= 5 && cr.length < 2) {
     return {
       rank,
       action: 'quests',
-      text: `${rank} · A new Crossroads is waiting in the plaza.`
+      text: rank + ' · A Crossroads waits in the plaza. Three virtues are ready to argue their case.'
     };
   }
-  if (dom && light >= 3) {
+  if (cr.length && (h % 3 === 0)) {
+    const lastCr = cr[0];
+    const cv = virtueBySlug(lastCr.virtue);
+    return {
+      rank,
+      action: 'quests',
+      text: rank + ' · You chose ' + (cv ? cv.name : lastCr.virtue) + ' at ' + lastCr.title + '. Carry that edge forward.'
+    };
+  }
+  if (dom && unlit.length && light >= 6 && (h % 3 === 1)) {
+    const quietRealm = realmById(unlit[h % unlit.length]);
     return {
       rank,
       action: 'sanctuary',
-      text: `${rank} · ${dom.name} burns brightest in your Sanctuary (${light} Light).`
+      text: rank + ' · ' + dom.name + ' burns brightest (' + light + ' Light), while ' + quietRealm.name + ' still waits for its first spark.'
     };
+  }
+  if (dom && light >= 3) {
+    const domLines = [
+      rank + ' · ' + dom.name + ' leads your Sanctuary at ' + dom.rank + ' rank (' + light + ' Light).',
+      rank + ' · ' + light + ' Light gathered. ' + dom.name + ' glows brightest on the orbital ring.'
+    ];
+    return { rank, action: 'sanctuary', text: domLines[h % domLines.length] };
   }
   return {
     rank,
     action: 'oracle',
-    text: `${rank} · ${light} Light gathered. Draw from the Axis or walk the Shadow bridge.`
+    text: rank + ' · ' + light + ' Light gathered. Draw a fresh virtue from the Axis or walk the Shadow bridge.'
   };
 }
 

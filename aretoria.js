@@ -25,23 +25,23 @@
 import {
   REALMS, GUIDE, HUB, CREED, OPENING, CLOSING, VIRTUES, SHRINE_IMAGE, HALL_LEAD, CREED_FRAME,
   reflectionKey, isoDate, tokenContext, fillTokens, readMs,
-  advisorsFor, advisorDialogue, advisorTitle, advisorKey, virtueBySlug,
+  advisorsFor, advisorDialogue, guardianDialogueFor, advisorTitle, advisorKey, virtueBySlug,
   guardianRole, guardianLine, guardianPortraitPath, irishnuPortraitPath, realmBackdropPath, HUB_ART, IRISHNU_AVATAR,
   mobileArtPath, pickArtPath, ART_MOBILE_MQ, ARRIVAL, arrivalWindow,
   NAME_KEY, NAME_ASKED_KEY, FIRST_VISIT_KEY, REALM_ORDER, NAME_MAX, NAME_FALLBACK, cleanName, nameForms, guideName, guideLabel, GUIDE_ART, GUIDE_KEY, isFamilyGuide
-} from './aretoria-data.js?v=58';
-import { SCENES, figureSvg, FIGURE_FOR, gateGlyph } from './aretoria-art.js?v=58';
-import { sound } from './aretoria-audio.js?v=58';
+} from './aretoria-data.js?v=59';
+import { SCENES, figureSvg, FIGURE_FOR, gateGlyph } from './aretoria-art.js?v=59';
+import { sound } from './aretoria-audio.js?v=59';
 import {
   ARCHETYPES, LANDMARKS, CROSSROADS, loadWorldState, saveWorldState, computeLight, realmProgress,
   kindleVirtue, dailyTrialFor, drawVirtue, forgeQuest, toggleQuestStep,
   markConsultedForRealmOrVirtue, completeQuest, removeQuest, unlockedLandmarks,
   placeLandmark, exportWorldState, importWorldState, formatCaptainsLogSummary,
   pilgrimRank, dominantTemple, chooseCrossroads, guideWhisper, sanctuary3DModel
-} from './aretoria-world.js?v=58';
-import { mountCitadel, mountAttunement } from './aretoria-citadel.js?v=58';
+} from './aretoria-world.js?v=59';
+import { mountCitadel, mountAttunement } from './aretoria-citadel.js?v=59';
 
-const VERSION = 58;
+const VERSION = 59;
 const MET_KEY = 'mec-aretoria:met-irishnu';
 const FIRST_SESSION_KEY = 'mec-aretoria:first-visit-session'; // sessionStorage: this visit (browser session) began as the first
 
@@ -1248,13 +1248,13 @@ function speakerFor(opts) {
     const desk = portraitDesk(r);
     const photo = portraitFor(r);
     const deskAttr = desk ? ` data-ar-desk="${esc(desk)}"` : '';
-    return { name: g.name, title: g.source === 'notes' ? `${guardianRole(r)} · ${g.warrior}` : `${g.title} · Shadow Realm`, tree: r.dialogue,
+    return { name: g.name, title: g.source === 'notes' ? `${guardianRole(r)} · ${g.warrior}` : `${g.title} · Shadow Realm`, tree: guardianDialogueFor(r, world()),
       portrait: photo ? `<img src="${esc(photo)}" alt="" class="ar-gport"${deskAttr}>` : figureSvg(FIGURE_FOR[r.id], 'p' + r.id, true),
       key: reflectionKey(todayIso(), r.id), el: '.ar-realmui .ar-host',
       stage: photo ? { src: photo, label: guardianLine(r), wide: true, desk } : null, realm: r };
   }
   const v = opts.virtue;
-  return { name: advisorTitle(v), title: `${realmById(v.realm).name} Realm`, tree: advisorDialogue(v),
+  return { name: advisorTitle(v), title: `${realmById(v.realm).name} Realm`, tree: advisorDialogue(v, world()),
     portrait: `<img src="${v.portrait}" alt="">`, key: advisorKey(todayIso(), v), el: `.ar-adv[data-slug="${v.slug}"]`, virtue: v };
 }
 
