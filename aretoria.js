@@ -29,17 +29,17 @@ import {
   guardianRole, guardianLine, guardianPortraitPath, irishnuPortraitPath, realmBackdropPath, HUB_ART, IRISHNU_AVATAR,
   mobileArtPath, pickArtPath, ART_MOBILE_MQ, ARRIVAL, arrivalWindow,
   NAME_KEY, NAME_ASKED_KEY, FIRST_VISIT_KEY, REALM_ORDER, NAME_MAX, NAME_FALLBACK, cleanName, nameForms, guideName, guideLabel, GUIDE_ART, GUIDE_KEY, isFamilyGuide
-} from './aretoria-data.js?v=54';
-import { SCENES, figureSvg, FIGURE_FOR, gateGlyph } from './aretoria-art.js?v=54';
-import { sound } from './aretoria-audio.js?v=54';
+} from './aretoria-data.js?v=55';
+import { SCENES, figureSvg, FIGURE_FOR, gateGlyph } from './aretoria-art.js?v=55';
+import { sound } from './aretoria-audio.js?v=55';
 import {
   ARCHETYPES, LANDMARKS, loadWorldState, saveWorldState, computeLight, realmProgress,
   kindleVirtue, dailyTrialFor, drawVirtue, forgeQuest, toggleQuestStep,
   markConsultedForRealmOrVirtue, completeQuest, removeQuest, unlockedLandmarks,
   placeLandmark, exportWorldState, importWorldState, formatCaptainsLogSummary, sanctuarySvg
-} from './aretoria-world.js?v=54';
+} from './aretoria-world.js?v=55';
 
-const VERSION = 54;
+const VERSION = 55;
 const MET_KEY = 'mec-aretoria:met-irishnu';
 const FIRST_SESSION_KEY = 'mec-aretoria:first-visit-session'; // sessionStorage: this visit (browser session) began as the first
 

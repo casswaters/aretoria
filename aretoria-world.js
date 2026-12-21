@@ -5,7 +5,7 @@
 import {
   REALMS, REALM_ORDER, SHADOW_ID, VIRTUES,
   virtueBySlug, advisorTitle, guideLabel
-} from './aretoria-data.js?v=54';
+} from './aretoria-data.js?v=55';
 
 const realmById = (id) => REALMS.find((r) => r.id === id) || null;
 
@@ -61,49 +61,49 @@ export const LANDMARKS = Object.freeze([
     id: 'anchor',
     name: 'Anchor Stone',
     need: 1,
-    slot: { x: 112, y: 120 },
+    slot: { x: 118, y: 66 },
     desc: 'A quiet weight set into the plaza to steady the ground beneath you.'
   },
   {
     id: 'lantern',
     name: 'Vow Lantern',
     need: 3,
-    slot: { x: 288, y: 120 },
+    slot: { x: 282, y: 66 },
     desc: 'A small gold flame kept for promises you mean to hold.'
   },
   {
     id: 'bench',
     name: 'Quiet Bench',
     need: 6,
-    slot: { x: 74, y: 204 },
+    slot: { x: 36, y: 204 },
     desc: 'A resting place where noise can pass without entry.'
   },
   {
     id: 'sundial',
     name: 'Compass Sundial',
     need: 10,
-    slot: { x: 326, y: 204 },
+    slot: { x: 364, y: 204 },
     desc: 'Marks direction by patient light rather than haste.'
   },
   {
     id: 'bridge',
     name: 'Bridge of Counsel',
     need: 15,
-    slot: { x: 112, y: 288 },
+    slot: { x: 118, y: 342 },
     desc: 'Joins honest thought with steady action across the outer ring.'
   },
   {
     id: 'hearth',
     name: 'Hearth of Stillness',
     need: 21,
-    slot: { x: 288, y: 288 },
+    slot: { x: 282, y: 342 },
     desc: 'Warmth kept for hard evenings and returning travelers.'
   },
   {
     id: 'watchtower',
     name: 'Watchtower of the Axis',
     need: 28,
-    slot: { x: 200, y: 74 },
+    slot: { x: 200, y: 148 },
     desc: 'High stone for seeing what endures beyond the hour.'
   }
 ]);
