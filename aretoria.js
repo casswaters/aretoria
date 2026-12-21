@@ -2198,3 +2198,67 @@ export async function openAretoria(opts = {}) {
   try { history.pushState({ aretoria: 1 }, ''); S.pushed = true; } catch { S.pushed = false; }
   if (!S.fx) S.fx = new FX($('.ar-fx')); else S.fx.resize();
   showView('axial');
+  startLoop();
+  if (!opts.realm && arrivalDue()) preloadArrival();
+  if (!nameAsked()) {
+    // first visit (or an existing visitor who has never been asked): the prompt sits on opaque night above
+    // everything, so neither the hub nor the shrine shows through; the entrance plays once it is answered
+    openNamePrompt({ done: () => { if (S.open) { startIntro(opts.realm); $('.ar-intro').focus({ preventScroll: true }); } } });
+    return;
+  }
+  startIntro(opts.realm);
+  $('.ar-intro').focus({ preventScroll: true });
+}
+
+export function close(o = {}) {
+  if (!S.open) return;
+  const out = $('.ar-outro');
+  if (!out.hidden) return finishOutro();
+  closeDialogue(true); closePanels(); finishArrival();
+  S.introTimer.forEach(clearTimeout); S.introTimer = [];
+  $('.ar-intro').hidden = true;
+  S.closeOpts = o;
+  sound.ui('close');
+  if (o.immediate) return finishOutro();
+  out.querySelector('p').textContent = CLOSING;
+  out.hidden = false; out.className = 'ar-outro';
+  requestAnimationFrame(() => out.classList.add('play'));
+  clearTimeout(S.outroTimer); clearTimeout(S.outroHintTimer);
+  S.outroHintTimer = showNarrHint(out);
+  // Fade-in (~.6 s) + reading time, then a gentle fade out.
+  S.outroTimer = setTimeout(leaveOutro, (reduced() ? 0 : 600) + readMs(CLOSING));
+  // Keep keyboard focus inside the overlay (✕ stays reachable by Tab; Enter/Space continue).
+  out.setAttribute('tabindex', '-1');
+  out.focus({ preventScroll: true });
+}
+
+/** Continue past the closing line: short fade, then leave. */
+function leaveOutro() {
+  const out = $('.ar-outro');
+  if (out.hidden || out.classList.contains('done')) return;
+  clearTimeout(S.outroTimer);
+  if (reduced()) return finishOutro();
+  out.classList.add('done');
+  S.outroTimer = setTimeout(finishOutro, 600);
+}
+
+function finishOutro() {
+  clearTimeout(S.outroTimer); clearTimeout(S.outroHintTimer);
+  if (!S.open) return;
+  S.open = false;
+  sound.room(null);
+  cancelAnimationFrame(S.raf);
+  root.hidden = true;
+  $('.ar-outro').hidden = true; $('.ar-outro').className = 'ar-outro';
+  document.documentElement.classList.remove('ar-lock');
+  const fromPop = S.closeOpts && S.closeOpts.fromPop;
+  if (S.pushed && !fromPop) { S.pushed = false; try { history.back(); } catch { /* ignore */ } }
+  S.pushed = false;
+  $('.ar-layers').innerHTML = ''; $('.ar-realmui').innerHTML = ''; $('.ar-hubui').innerHTML = '';
+  S.view = 'axial';
+  try { window.dispatchEvent(new CustomEvent('aretoria:closed')); } catch { /* ignore */ }
+  if (S.returnFocus && S.returnFocus.focus) S.returnFocus.focus({ preventScroll: true });
+}
+
+export function isOpen() { return S.open; }
+export const closeAretoria = close;
