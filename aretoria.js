@@ -29,11 +29,17 @@ import {
   guardianRole, guardianLine, guardianPortraitPath, irishnuPortraitPath, realmBackdropPath, HUB_ART, IRISHNU_AVATAR,
   mobileArtPath, pickArtPath, ART_MOBILE_MQ, ARRIVAL, arrivalWindow,
   NAME_KEY, NAME_ASKED_KEY, FIRST_VISIT_KEY, REALM_ORDER, NAME_MAX, NAME_FALLBACK, cleanName, nameForms, guideName, guideLabel, GUIDE_ART, GUIDE_KEY, isFamilyGuide
-} from './aretoria-data.js?v=53';
-import { SCENES, figureSvg, FIGURE_FOR, gateGlyph } from './aretoria-art.js?v=53';
-import { sound } from './aretoria-audio.js?v=53';
+} from './aretoria-data.js?v=54';
+import { SCENES, figureSvg, FIGURE_FOR, gateGlyph } from './aretoria-art.js?v=54';
+import { sound } from './aretoria-audio.js?v=54';
+import {
+  ARCHETYPES, LANDMARKS, loadWorldState, saveWorldState, computeLight, realmProgress,
+  kindleVirtue, dailyTrialFor, drawVirtue, forgeQuest, toggleQuestStep,
+  markConsultedForRealmOrVirtue, completeQuest, removeQuest, unlockedLandmarks,
+  placeLandmark, exportWorldState, importWorldState, formatCaptainsLogSummary, sanctuarySvg
+} from './aretoria-world.js?v=54';
 
-const VERSION = 50;
+const VERSION = 54;
 const MET_KEY = 'mec-aretoria:met-irishnu';
 const FIRST_SESSION_KEY = 'mec-aretoria:first-visit-session'; // sessionStorage: this visit (browser session) began as the first
 
@@ -105,6 +111,7 @@ const SHARED_ACCENT = '#f1d58e'; // shared ivory/gold accent for every realm (no
 
 let root = null;
 let S = {
+  world: null, trialSalt: 0, questArch: 'fear', sanSel: 'anchor', oracleSlug: '', sanBackupOpen: false,
   open: false, view: 'axial', pushed: false, returnFocus: null,
   dlg: null, typing: null, raf: 0, fx: null,
   px: 0, py: 0, tx: 0, ty: 0, introTimer: [], outroTimer: null, lastT: 0,
@@ -213,6 +220,7 @@ function build() {
       <div class="ar-dlg-portrait"></div>
       <div class="ar-dlg-body">
         <div class="ar-dlg-name"></div>
+        <div class="ar-dlg-actions" hidden></div>
         <div class="ar-dlg-textwrap"><div class="ar-dlg-text"></div><div class="ar-dlg-more" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Scroll for more</div></div>
         <textarea class="ar-dlg-input" rows="2" hidden></textarea>
         <div class="ar-dlg-status"></div>
@@ -222,6 +230,9 @@ function build() {
     </section>
     <section class="ar-panel ar-hall" hidden aria-label="Hall of Virtues"></section>
     <section class="ar-panel ar-creed" hidden aria-label="${esc(CREED.title)}"></section>
+    <section class="ar-panel ar-quests" hidden aria-label="Quests of the Realm"></section>
+    <section class="ar-panel ar-sanctuary" hidden aria-label="Your Sanctuary"></section>
+    <section class="ar-panel ar-oracle" hidden aria-label="Axis Oracle"></section>
     <div class="ar-flash"></div>
     <div class="ar-intro" hidden tabindex="-1" aria-label="Entering Aretoria">
       <div class="ar-intro-img"></div>
@@ -342,12 +353,158 @@ function build() {
     if (vcard) return hallPick(vcard.dataset.slug);
     const filt = e.target.closest('.ar-filter');
     if (filt) { sound.ui('tap'); return renderHall(filt.dataset.realm); }
+    const sanLm = e.target.closest('[data-landmark]');
+    if (sanLm) { sound.ui('tap'); S.sanSel = sanLm.dataset.landmark; return renderSanctuary(); }
+    const sanRealm = e.target.closest('.ar-san-temple, .ar-san-veil, .ar-san-tcard');
+    if (sanRealm && sanRealm.dataset.realm) { closePanels(true); return travel(sanRealm.dataset.realm); }
   });
 }
 
 function action(act, el) {
   if (act === 'hall') openHall();
   else if (act === 'creed') openCreed();
+  else if (act === 'quests') openQuests();
+  else if (act === 'sanctuary') openSanctuary();
+  else if (act === 'oracle') openOracle();
+  else if (act === 'oracle-draw') {
+    const res = drawVirtue(world(), todayIso());
+    setWorld(res.state);
+    S.oracleSlug = res.virtue.slug;
+    pulseAt(el);
+    sound.ui('gate');
+    renderOracle(true);
+  }
+  else if (act === 'kindle') {
+    const slug = el && el.dataset.slug;
+    if (slug) handleKindle(slug, el);
+  }
+  else if (act === 'start-quest') {
+    const slug = el && el.dataset.slug;
+    if (slug) {
+      const r = forgeQuest(world(), { virtueSlug: slug, isoDate: todayIso() });
+      setWorld(r.state);
+      pulseAt(el);
+      sound.ui('gate');
+      closeDialogue(true);
+      openQuests();
+    }
+  }
+  else if (act === 'trial-next') {
+    S.trialSalt = (S.trialSalt + 1) % 81;
+    sound.ui('tap');
+    renderQuests();
+  }
+  else if (act === 'trial-accept') {
+    const t = dailyTrialFor(todayIso(), S.trialSalt);
+    const r = forgeQuest(world(), { archetypeId: t.archetype.id, virtueSlug: t.virtue.slug, isoDate: todayIso(), daily: true });
+    setWorld(r.state);
+    pulseAt(el);
+    sound.ui('gate');
+    renderQuests();
+  }
+  else if (act === 'quest-arch') {
+    S.questArch = el.dataset.arch || 'fear';
+    sound.ui('tap');
+    renderQuests();
+  }
+  else if (act === 'quest-forge') {
+    const inp = root.querySelector('.ar-q-focus');
+    const r = forgeQuest(world(), { archetypeId: S.questArch, focus: inp ? inp.value : '', isoDate: todayIso() });
+    setWorld(r.state);
+    pulseAt(el);
+    sound.ui('gate');
+    renderQuests();
+  }
+  else if (act === 'quest-step') {
+    const res = toggleQuestStep(world(), el.dataset.qid, el.dataset.sid);
+    if (res.changed) { setWorld(res.state); sound.ui('tap'); renderQuests(); }
+  }
+  else if (act === 'quest-go') {
+    const slug = el.dataset.slug, rId = el.dataset.realm;
+    const v = slug ? virtueBySlug(slug) : null;
+    closePanels(true);
+    const go = S.view === rId ? Promise.resolve() : travel(rId);
+    Promise.resolve(go).then(() => {
+      if (v && v.portrait) openAdvisor(v.slug);
+      else openDialogue({ kind: 'host', realm: rId });
+    });
+  }
+  else if (act === 'quest-seal') {
+    const qid = el.dataset.qid;
+    const refEl = root.querySelector(`.ar-q-ref[data-qid="${qid}"]`);
+    const res = completeQuest(world(), qid, refEl ? refEl.value : '', todayIso());
+    if (res.completed) {
+      setWorld(res.state);
+      pulseAt(el);
+      sound.ui('gate');
+      renderQuests();
+    }
+  }
+  else if (act === 'quest-remove') {
+    setWorld(removeQuest(world(), el.dataset.qid));
+    sound.ui('close');
+    renderQuests();
+  }
+  else if (act === 'lm-place') {
+    const id = el.dataset.lmid;
+    const tEl = root.querySelector('.ar-san-lm-title');
+    const nEl = root.querySelector('.ar-san-lm-note');
+    const res = placeLandmark(world(), id, { title: tEl ? tEl.value : '', note: nEl ? nEl.value : '', isoDate: todayIso() });
+    if (res.ok) {
+      setWorld(res.state);
+      pulseAt(el);
+      sound.ui('gate');
+      renderSanctuary('Landmark placed in your Sanctuary.');
+    } else {
+      renderSanctuary(res.reason || 'Could not place landmark.');
+    }
+  }
+  else if (act === 'copy-log') {
+    copyText(formatCaptainsLogSummary(world(), todayIso())).then((ok) => {
+      const st = root.querySelector('.ar-san-status');
+      if (st) st.textContent = ok ? 'Copied summary for Captain\'s Log.' : 'Copy failed; select the backup box below instead.';
+    });
+    sound.ui('tap');
+  }
+  else if (act === 'san-backup-toggle') {
+    S.sanBackupOpen = !S.sanBackupOpen;
+    sound.ui('tap');
+    renderSanctuary();
+  }
+  else if (act === 'san-export') {
+    const box = root.querySelector('.ar-san-backup-text');
+    const txt = exportWorldState(world());
+    if (box) box.value = txt;
+    copyText(txt).then((ok) => {
+      const st = root.querySelector('.ar-san-status');
+      if (st) st.textContent = ok ? 'Backup copied to clipboard.' : 'Backup ready in the box below.';
+    });
+    sound.ui('tap');
+  }
+  else if (act === 'san-import') {
+    const box = root.querySelector('.ar-san-backup-text');
+    const res = importWorldState(box ? box.value : '');
+    if (res.ok) {
+      setWorld(res.state);
+      pulseAt(el);
+      sound.ui('gate');
+      renderSanctuary('Backup restored.');
+    } else {
+      const st = root.querySelector('.ar-san-status');
+      if (st) st.textContent = res.error;
+    }
+  }
+  else if (act === 'oracle-go') {
+    const slug = el.dataset.slug;
+    const v = slug ? virtueBySlug(slug) : null;
+    if (!v) return;
+    closePanels(true);
+    const go = S.view === v.realm ? Promise.resolve() : travel(v.realm);
+    Promise.resolve(go).then(() => {
+      if (v.portrait) openAdvisor(v.slug);
+      else openDialogue({ kind: 'host', realm: v.realm });
+    });
+  }
   else if (act === 'guide') openDialogue({ kind: 'guide' });
   else if (act === 'host') openDialogue({ kind: 'host', realm: S.view });
   else if (act === 'panel-close') closePanels();
@@ -382,7 +539,7 @@ function onKey(e) {
   }
   if (e.key === 'Escape') {
     e.preventDefault();
-    if (!$('.ar-hall').hidden || !$('.ar-creed').hidden) return closePanels();
+    if (!$('.ar-hall').hidden || !$('.ar-creed').hidden || !$('.ar-quests').hidden || !$('.ar-sanctuary').hidden || !$('.ar-oracle').hidden) return closePanels();
     if (S.dlg) return closeDialogue();
     return close();
   }
@@ -463,16 +620,29 @@ function hint(text) {
 }
 
 function renderHub() {
-  const gates = HUB_ORDER.map((id) => realmById(id)).concat([realmById('shadow')]).map((r) =>
-    `<button type="button" class="ar-gate${r.id === 'shadow' ? ' ar-gate-shadow' : ''}${realmDone(r.id) ? ' done' : ''}" data-realm="${r.id}" aria-label="Travel to the ${esc(r.name)} Realm, ${esc(r.temple)}">` +
+  const w = world();
+  const activeQ = (w.quests || []).filter((q) => !q.completedAt).length;
+  const light = computeLight(w);
+  const gates = HUB_ORDER.map((id) => realmById(id)).concat([realmById('shadow')]).map((r) => {
+    const lit = r.id === 'shadow' ? 0 : realmProgress(w, r.id).kindled;
+    return `<button type="button" class="ar-gate${r.id === 'shadow' ? ' ar-gate-shadow' : ''}${realmDone(r.id) ? ' done' : ''}${lit ? ' lit' : ''}" data-realm="${r.id}" aria-label="Travel to the ${esc(r.name)} Realm, ${esc(r.temple)}">` +
     `<span class="ar-gate-arch"><span class="ar-gate-portal">${gateGlyph(r.id)}</span></span>` +
-    `<span class="ar-gate-name">${esc(r.name)}</span><span class="ar-gate-sub">${esc(r.guardian.name)}</span><i class="ar-gate-done" aria-hidden="true">✓</i></button>`).join('');
+    `<span class="ar-gate-name">${esc(r.name)}</span><span class="ar-gate-sub">${esc(r.guardian.name)}</span>` +
+    (lit ? `<span class="ar-gate-lit" aria-hidden="true">✦ ${lit}</span>` : '') +
+    `<i class="ar-gate-done" aria-hidden="true">✓</i></button>`;
+  }).join('');
   $('.ar-hubui').innerHTML =
     runePortalHtml() +
     `<button type="button" class="ar-orb" data-act="creed" aria-label="Read ${esc(CREED.title)}"><span></span></button>` +
     `<div class="ar-gates">${gates}</div>` +
     guideHostHtml() +
-    `<div class="ar-hubbar"><button type="button" class="ar-pill" data-act="hall">✦ Hall of Virtues</button><button type="button" class="ar-pill" data-act="creed">❦ The Creed</button></div>`;
+    `<div class="ar-hubbar">` +
+      `<button type="button" class="ar-pill" data-act="quests">⚔ Quests${activeQ ? `<b class="ar-badge">${activeQ}</b>` : ''}</button>` +
+      `<button type="button" class="ar-pill" data-act="sanctuary">◈ Sanctuary${light ? `<b class="ar-badge">${light}</b>` : ''}</button>` +
+      `<button type="button" class="ar-pill" data-act="oracle">☉ Axis</button>` +
+      `<button type="button" class="ar-pill" data-act="hall">✦ Virtues</button>` +
+      `<button type="button" class="ar-pill" data-act="creed">❦ Creed</button>` +
+    `</div>`;
   layoutHub();
   wireIrishnuPortraitFallback();
 }
@@ -605,10 +775,15 @@ function renderRealmUI(id) {
   const r = realmById(id);
   const advisors = advisorsFor(id);
   const fig = FIGURE_FOR[id];
+  const w = world();
+  const prog = r.id === 'shadow' ? null : realmProgress(w, id);
   const strip = advisors.length
-    ? `<div class="ar-advisors"><div class="ar-adv-head">Advisors of ${esc(r.name)} <span>· ${advisors.length}</span></div><div class="ar-adv-row">` +
-      advisors.map((v, i) => `<button type="button" class="ar-adv" data-slug="${v.slug}" style="animation-delay:${-i * 1.3}s" aria-label="Speak with the ${esc(advisorTitle(v))}">` +
-        `<span class="ar-frame"><img src="${v.portrait}" alt="" loading="lazy" decoding="async"></span><span class="ar-adv-name">${esc(v.name)}</span></button>`).join('') +
+    ? `<div class="ar-advisors"><div class="ar-adv-head">Advisors of ${esc(r.name)} <span>· ${advisors.length}${prog ? ` · ${prog.kindled} of ${prog.total} kindled` : ''}</span></div><div class="ar-adv-row">` +
+      advisors.map((v, i) => {
+        const lit = !!w.kindled[v.slug];
+        return `<button type="button" class="ar-adv${lit ? ' lit' : ''}" data-slug="${v.slug}" style="animation-delay:${-i * 1.3}s" aria-label="Speak with the ${esc(advisorTitle(v))}${lit ? ', kindled' : ''}">` +
+        `<span class="ar-frame"><img src="${v.portrait}" alt="" loading="lazy" decoding="async">${lit ? '<i class="ar-lit-star" aria-hidden="true">✦</i>' : ''}</span><span class="ar-adv-name">${esc(v.name)}</span></button>`;
+      }).join('') +
       `</div></div>`
     : '';
   const desk = portraitDesk(r);
@@ -732,7 +907,12 @@ function startLoop() {
 }
 
 class FX {
-  constructor(canvas) { this.c = canvas; this.g = canvas.getContext('2d'); this.parts = []; this.mode = 'prism'; this.sprites = {}; this.t = 0; this.resize(); }
+  constructor(canvas) { this.c = canvas; this.g = canvas.getContext('2d'); this.parts = []; this.pulses = []; this.mode = 'prism'; this.sprites = {}; this.t = 0; this.resize(); }
+  pulse(x = this.w / 2, y = this.h / 2) {
+    if (reduced()) return;
+    this.pulses.push({ x, y, t: 0, maxR: Math.min(this.w, this.h) * 0.42 });
+    if (this.pulses.length > 6) this.pulses.shift();
+  }
   resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     this.w = window.innerWidth; this.h = window.innerHeight;
@@ -788,6 +968,12 @@ class FX {
       if (p.y > h + 30) { p.y = -20; p.x = Math.random() * w; }
       if (p.x > w + 30) p.x = -20; if (p.x < -30) p.x = w + 20;
     }
+    if (this.pulses.length) {
+      for (let i = this.pulses.length - 1; i >= 0; i--) {
+        this.pulses[i].t += dt * 0.9;
+        if (this.pulses[i].t >= 1) this.pulses.splice(i, 1);
+      }
+    }
     if (this.mode === 'stars') {
       this.shoot -= dt;
       if (this.shoot <= 0) { this.shoot = 5 + Math.random() * 6; this.meteor = { x: Math.random() * w * 0.7, y: Math.random() * h * 0.3, t: 0 }; }
@@ -817,6 +1003,34 @@ class FX {
       gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(255,255,255,.9)');
       g.globalAlpha = 1 - m.t; g.strokeStyle = gr; g.lineWidth = 2;
       g.beginPath(); g.moveTo(x - 120, y - 46); g.lineTo(x, y); g.stroke();
+    }
+    if (this.mode === 'prism' && this.parts.length > 10) {
+      g.strokeStyle = 'rgba(241,213,142,0.10)';
+      g.lineWidth = 0.8;
+      const lim = Math.min(28, this.parts.length);
+      for (let i = 0; i < lim; i++) {
+        const a = this.parts[i];
+        for (let j = i + 1; j < lim; j++) {
+          const b = this.parts[j];
+          const dx = a.x - b.x, dy = a.y - b.y, d2 = dx * dx + dy * dy;
+          if (d2 < 16000) {
+            g.globalAlpha = (1 - Math.sqrt(d2) / 126) * 0.22;
+            g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
+          }
+        }
+      }
+    }
+    for (const pl of this.pulses) {
+      const ease = 1 - Math.pow(1 - pl.t, 3);
+      const r = 18 + ease * pl.maxR;
+      g.globalAlpha = Math.max(0, (1 - pl.t) * 0.7);
+      g.strokeStyle = '#fff1c1';
+      g.lineWidth = 2.2 * (1 - pl.t * 0.6);
+      g.beginPath(); g.arc(pl.x, pl.y, r, 0, Math.PI * 2); g.stroke();
+      g.globalAlpha = Math.max(0, (1 - pl.t) * 0.35);
+      g.strokeStyle = '#e3bf6c';
+      g.lineWidth = 1.2;
+      g.beginPath(); g.arc(pl.x, pl.y, r * 0.62, 0, Math.PI * 2); g.stroke();
     }
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
   }
@@ -890,6 +1104,12 @@ function openDialogue(opts) {
     else if (sp.guide) $('.ar-dlg-portrait').innerHTML = figureSvg('irishnu', 'pirs', true);
   }, { once: true });
   $('.ar-dlg-name').innerHTML = `${esc(sp.name)}<span>${esc(sp.title)}</span>`;
+  const consultRes = markConsultedForRealmOrVirtue(world(), {
+    realmId: sp.virtue ? sp.virtue.realm : (opts.realm || ''),
+    virtueSlug: sp.virtue ? sp.virtue.slug : ''
+  });
+  if (consultRes.changed) setWorld(consultRes.state);
+  renderDlgActions(sp.virtue || null);
   d.setAttribute('aria-label', `Conversation with ${sp.name}`);
   d.hidden = false;
   root.classList.add('ar-talking');
@@ -1052,7 +1272,7 @@ function renderHall(filter) {
     `<button type="button" class="ar-btn ar-panel-close" data-act="panel-close" aria-label="Close the Hall of Virtues">✕</button>` +
     `<div class="ar-panel-inner"><h2>Hall of Virtues</h2>` +
     `<p class="ar-hall-lead">${esc(HALL_LEAD)}</p>` +
-    `<p class="ar-hall-count">${VIRTUES.length} virtues · ${revealed} advisors revealed</p>` +
+    `<p class="ar-hall-count">${VIRTUES.length} virtues · ${revealed} advisors revealed · ${Object.keys(world().kindled).length} kindled</p>` +
     `<p class="ar-hall-you"><span class="ar-hall-you-t"></span> <button type="button" class="ar-linkbtn" data-act="name">Change</button>` +
     `<span class="ar-hall-sep" aria-hidden="true">·</span><button type="button" class="ar-linkbtn" data-act="meet-again">Meet ${esc(guideLabel())} again</button>` +
     (isFamilyGuide() ? `<span class="ar-hall-sep" aria-hidden="true">·</span><button type="button" class="ar-linkbtn" data-act="guide-default">Use the default guide</button>` : '') + `</p>` +
@@ -1065,8 +1285,9 @@ function renderHall(filter) {
         ? `<img src="${v.portrait}" alt="" loading="lazy" decoding="async">`
         : `${gateGlyph(v.realm)}<em>portrait not yet revealed</em>`;
       // The essence is an overlay inside the fixed art frame (never grows the card); see .ar-vess.
-      return `<button type="button" class="ar-vcard${v.portrait ? ' has' : ''}" data-slug="${v.slug}" ${v.portrait ? `aria-label="Speak with the ${esc(advisorTitle(v))}"` : `aria-label="${esc(v.name)}: portrait not yet revealed"`}>` +
-        `<span class="ar-vart${v.portrait ? '' : ' ar-vveil'}">${art}<span class="ar-vess">${esc(v.essence)}</span></span>` +
+      const lit = !!world().kindled[v.slug];
+      return `<button type="button" class="ar-vcard${v.portrait ? ' has' : ''}${lit ? ' lit' : ''}" data-slug="${v.slug}" ${v.portrait ? `aria-label="Speak with the ${esc(advisorTitle(v))}"` : `aria-label="${esc(v.name)}: portrait not yet revealed"`}>` +
+        `<span class="ar-vart${v.portrait ? '' : ' ar-vveil'}">${art}<span class="ar-vess">${esc(v.essence)}</span>${lit ? '<i class="ar-lit-star" aria-hidden="true">✦</i>' : ''}</span>` +
         `<span class="ar-vname">${esc(v.name)}</span><span class="ar-vrealm"><i></i>${esc(r.name)}</span></button>`;
     }).join('') + `</div></div>`;
   renderHallName();
@@ -1136,8 +1357,218 @@ function restoreFocus() {
 function closePanels(quiet) {
   if (!root) return;
   let was = false;
-  ['.ar-hall', '.ar-creed'].forEach((s) => { const p = $(s); if (!p.hidden) was = true; p.classList.remove('show'); p.hidden = true; });
+  ['.ar-hall', '.ar-creed', '.ar-quests', '.ar-sanctuary', '.ar-oracle'].forEach((s) => { const p = $(s); if (p && !p.hidden) was = true; if (p) { p.classList.remove('show'); p.hidden = true; } });
   if (was) { restoreFocus(); if (!quiet) sound.ui('close'); syncSound(); }
+}
+
+/* ---------- World state, Quests, Sanctuary & Axis Oracle ---------- */
+function world() {
+  if (!S.world) S.world = loadWorldState();
+  return S.world;
+}
+function setWorld(next) {
+  S.world = next;
+  saveWorldState(next);
+  if (S.open && S.view === 'axial') renderHub();
+  else if (S.open && S.view && S.view !== 'axial') renderRealmUI(S.view);
+}
+function pulseAt(el) {
+  if (!S.fx) return;
+  if (el && el.getBoundingClientRect) {
+    const r = el.getBoundingClientRect();
+    S.fx.pulse(r.left + r.width / 2, r.top + r.height / 2);
+  } else {
+    S.fx.pulse();
+  }
+}
+function copyText(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    return navigator.clipboard.writeText(text).then(() => true).catch(() => fallbackCopy(text));
+  }
+  return Promise.resolve(fallbackCopy(text));
+}
+function fallbackCopy(text) {
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return !!ok;
+  } catch { return false; }
+}
+function renderDlgActions(virtue) {
+  const bar = root && $('.ar-dlg-actions');
+  if (!bar) return;
+  if (!virtue) { bar.hidden = true; bar.innerHTML = ''; return; }
+  const lit = !!world().kindled[virtue.slug];
+  bar.innerHTML =
+    `<button type="button" class="ar-act-chip${lit ? ' lit' : ''}" data-act="kindle" data-slug="${virtue.slug}">✦ ${lit ? 'Kindled' : 'Kindle virtue'}</button>` +
+    `<button type="button" class="ar-act-chip" data-act="start-quest" data-slug="${virtue.slug}">⚔ Start quest</button>`;
+  bar.hidden = false;
+}
+function handleKindle(slug, el) {
+  const res = kindleVirtue(world(), slug, todayIso());
+  setWorld(res.state);
+  pulseAt(el);
+  sound.ui('gate');
+  if (S.dlg && S.dlg.virtue && S.dlg.virtue.slug === slug) {
+    renderDlgActions(S.dlg.virtue);
+    const st = $('.ar-dlg-status');
+    if (st) st.textContent = res.newlyKindled ? 'Virtue kindled in your Sanctuary (+1 Light).' : 'Flame tended in your Sanctuary.';
+  }
+  if (!$('.ar-oracle').hidden) renderOracle();
+  if (!$('.ar-hall').hidden) renderHall('all');
+}
+
+function openWorldPanel(sel, renderFn) {
+  closeDialogue(true);
+  rememberFocus();
+  ['.ar-hall', '.ar-creed', '.ar-quests', '.ar-sanctuary', '.ar-oracle'].forEach((s) => {
+    const p = $(s); if (p && s !== sel) { p.classList.remove('show'); p.hidden = true; }
+  });
+  renderFn();
+  const p = $(sel);
+  p.hidden = false; p.scrollTop = 0;
+  requestAnimationFrame(() => p.classList.add('show'));
+  const c = p.querySelector('.ar-panel-close'); if (c) c.focus({ preventScroll: true });
+  sound.ui('open'); syncSound();
+}
+
+function openQuests() { openWorldPanel('.ar-quests', renderQuests); }
+function renderQuests() {
+  const w = world();
+  const today = todayIso();
+  const trial = dailyTrialFor(today, S.trialSalt);
+  const active = (w.quests || []).filter((q) => !q.completedAt);
+  const done = (w.quests || []).filter((q) => !!q.completedAt);
+  const arch = ARCHETYPES.find((a) => a.id === S.questArch) || ARCHETYPES[0];
+
+  $('.ar-quests').innerHTML =
+    `<button type="button" class="ar-btn ar-panel-close" data-act="panel-close" aria-label="Close Quests">✕</button>` +
+    `<div class="ar-panel-inner ar-wpanel">` +
+      `<h2>Quests of the Realm</h2>` +
+      `<p class="ar-hall-lead">Bring one real situation into the realms. Consult a guide, take one grounded step, and seal the light into your Sanctuary.</p>` +
+      `<div class="ar-wcard ar-trial-card">` +
+        `<div class="ar-wcard-kicker">Today's Trial · ${esc(trial.realm.name)} Realm</div>` +
+        `<h3>${esc(trial.title)}</h3>` +
+        `<p>${esc(trial.invite)}</p>` +
+        `<div class="ar-wcard-row">` +
+          `<button type="button" class="ar-wbtn primary" data-act="trial-accept">⚔ Accept Daily Trial</button>` +
+          `<button type="button" class="ar-wbtn" data-act="trial-next">Draw another</button>` +
+        `</div>` +
+      `</div>` +
+      `<div class="ar-wcard">` +
+        `<div class="ar-wcard-kicker">Forge a Quest</div>` +
+        `<p class="ar-wsub">Pick what you are facing right now:</p>` +
+        `<div class="ar-arch-grid">` +
+          ARCHETYPES.map((a) => `<button type="button" class="ar-arch-chip${a.id === S.questArch ? ' on' : ''}" data-act="quest-arch" data-arch="${a.id}">${esc(a.label)}</button>`).join('') +
+        `</div>` +
+        `<label class="ar-wlabel">Optional focus: ${esc(arch.prompt)}</label>` +
+        `<div class="ar-forge-row">` +
+          `<input type="text" class="ar-winput ar-q-focus" maxlength="120" placeholder="One short line (kept only in this browser)">` +
+          `<button type="button" class="ar-wbtn primary" data-act="quest-forge">Forge Quest</button>` +
+        `</div>` +
+      `</div>` +
+      `<h3 class="ar-wsec">Active Quests <span>(${active.length})</span></h3>` +
+      (active.length ? active.map((q) => {
+        const v = virtueBySlug(q.virtueSlug);
+        const r = realmById(q.realm);
+        return `<article class="ar-wcard ar-qcard">` +
+          `<div class="ar-qhead"><div><div class="ar-wcard-kicker">${esc(r ? r.name : q.realm)} Realm · ${esc(v ? v.name : q.virtueSlug)}</div><h4>${esc(q.title)}</h4></div>` +
+          `<button type="button" class="ar-linkbtn" data-act="quest-remove" data-qid="${esc(q.id)}">Remove</button></div>` +
+          (q.focus ? `<p class="ar-qfocus">Focus: ${esc(q.focus)}</p>` : '') +
+          `<ol class="ar-qsteps">` +
+            `<li class="${q.steps[0].done ? 'done' : ''}"><button type="button" class="ar-qcheck" data-act="quest-step" data-qid="${esc(q.id)}" data-sid="consult">${q.steps[0].done ? '✓' : ''}</button><span>${esc(q.steps[0].label)}</span><button type="button" class="ar-wbtn sm" data-act="quest-go" data-realm="${esc(q.realm)}" data-slug="${esc(q.virtueSlug)}">Go</button></li>` +
+            `<li class="${q.steps[1].done ? 'done' : ''}"><button type="button" class="ar-qcheck" data-act="quest-step" data-qid="${esc(q.id)}" data-sid="act">${q.steps[1].done ? '✓' : ''}</button><span>${esc(q.steps[1].label)}</span></li>` +
+            `<li class="${q.steps[2].done ? 'done' : ''}"><span class="ar-qcheck static">✦</span><span>${esc(q.steps[2].label)}</span></li>` +
+          `</ol>` +
+          `<div class="ar-forge-row"><input type="text" class="ar-winput ar-q-ref" data-qid="${esc(q.id)}" maxlength="240" placeholder="Optional reflection line before sealing"><button type="button" class="ar-wbtn primary" data-act="quest-seal" data-qid="${esc(q.id)}">Seal Quest (+2 Light)</button></div>` +
+        `</article>`;
+      }).join('') : `<p class="ar-wempty">No active quests yet. Accept today's trial or forge one above.</p>`) +
+      (done.length ? `<h3 class="ar-wsec">Sealed Quests <span>(${done.length})</span></h3><div class="ar-qlog">` +
+        done.slice(0, 12).map((q) => `<div class="ar-qlog-row"><b>✦ ${esc(q.title)}</b><span>${esc(q.completedAt || '')}</span>${q.reflection ? `<p>"${esc(q.reflection)}"</p>` : ''}</div>`).join('') +
+      `</div>` : '') +
+    `</div>`;
+}
+
+function openSanctuary() { openWorldPanel('.ar-sanctuary', () => renderSanctuary()); }
+function renderSanctuary(statusMsg = '') {
+  const w = world();
+  const light = computeLight(w);
+  const kindledTotal = Object.keys(w.kindled).length;
+  const lms = unlockedLandmarks(w);
+  const sel = lms.find((l) => l.id === S.sanSel) || lms[0];
+  const temples = REALM_ORDER.map((id) => ({ r: realmById(id), p: realmProgress(w, id) }));
+
+  $('.ar-sanctuary').innerHTML =
+    `<button type="button" class="ar-btn ar-panel-close" data-act="panel-close" aria-label="Close Sanctuary">✕</button>` +
+    `<div class="ar-panel-inner ar-wpanel">` +
+      `<h2>Your Sanctuary</h2>` +
+      `<p class="ar-hall-lead">Every virtue you kindle and every quest you seal lights a permanent star in your citadel and unlocks landmarks you can place and name.</p>` +
+      `<div class="ar-san-stats"><span><b>${light}</b> Sanctuary Light</span><span><b>${kindledTotal}</b> / 81 Virtues Kindled</span><span><b>${Object.keys(w.landmarks).length}</b> / ${LANDMARKS.length} Landmarks</span></div>` +
+      `<div class="ar-san-mapwrap">${sanctuarySvg(w, sel.id)}</div>` +
+      `<div class="ar-wcard ar-san-inspector">` +
+        `<div class="ar-wcard-kicker">Landmark · ${sel.placed ? 'Placed' : (sel.unlocked ? 'Unlocked' : `Unlocks at ${sel.need} Light`)}</div>` +
+        `<h3>${esc(sel.placed ? sel.placed.title : sel.name)}</h3>` +
+        `<p>${esc(sel.desc)}</p>` +
+        (sel.placed && sel.placed.note ? `<p class="ar-san-insc">"${esc(sel.placed.note)}"</p>` : '') +
+        (sel.unlocked
+          ? `<div class="ar-san-form">` +
+              `<input type="text" class="ar-winput ar-san-lm-title" maxlength="48" value="${esc(sel.placed ? sel.placed.title : sel.name)}" placeholder="Landmark title">` +
+              `<input type="text" class="ar-winput ar-san-lm-note" maxlength="160" value="${esc(sel.placed ? sel.placed.note : '')}" placeholder="Short personal inscription (optional)">` +
+              `<button type="button" class="ar-wbtn primary" data-act="lm-place" data-lmid="${sel.id}">${sel.placed ? 'Update Landmark' : 'Place in Sanctuary'}</button>` +
+            `</div>`
+          : `<p class="ar-wsub">Kindle ${Math.max(1, sel.need - light)} more Light (kindle virtues or seal quests) to build this landmark.</p>`) +
+      `</div>` +
+      `<div class="ar-san-tgrid">` +
+        temples.map(({ r, p }) =>
+          `<button type="button" class="ar-san-tcard" data-realm="${r.id}"><strong>${esc(r.name)}</strong><span>${p.kindled} / ${p.total}</span><em>${esc(p.rank)}</em></button>`
+        ).join('') +
+      `</div>` +
+      `<div class="ar-wcard">` +
+        `<div class="ar-wcard-kicker">Carry Your Light</div>` +
+        `<div class="ar-wcard-row">` +
+          `<button type="button" class="ar-wbtn primary" data-act="copy-log">Copy for Captain's Log</button>` +
+          `<button type="button" class="ar-wbtn" data-act="san-backup-toggle">${S.sanBackupOpen ? 'Hide Backup' : 'Export / Import Backup'}</button>` +
+        `</div>` +
+        `<p class="ar-san-status" role="status" aria-live="polite">${esc(statusMsg)}</p>` +
+        (S.sanBackupOpen ? `<div class="ar-san-backup"><textarea class="ar-winput ar-san-backup-text" rows="4" placeholder="Paste a backup JSON here to restore, or tap Export."></textarea><div class="ar-wcard-row"><button type="button" class="ar-wbtn" data-act="san-export">Export Backup</button><button type="button" class="ar-wbtn primary" data-act="san-import">Restore Backup</button></div></div>` : '') +
+      `</div>` +
+    `</div>`;
+}
+
+function openOracle() {
+  if (!S.oracleSlug) {
+    const w = world();
+    S.oracleSlug = (w.draws && w.draws.lastSlug) || dailyTrialFor(todayIso()).virtue.slug;
+  }
+  openWorldPanel('.ar-oracle', () => renderOracle(false));
+}
+function renderOracle(fresh = false) {
+  const w = world();
+  const v = virtueBySlug(S.oracleSlug) || VIRTUES[0];
+  const r = realmById(v.realm);
+  const lit = !!w.kindled[v.slug];
+  $('.ar-oracle').innerHTML =
+    `<button type="button" class="ar-btn ar-panel-close" data-act="panel-close" aria-label="Close Axis Oracle">✕</button>` +
+    `<div class="ar-panel-inner ar-wpanel ar-oracle-wrap">` +
+      `<h2>The Axis Oracle</h2>` +
+      `<p class="ar-hall-lead">Draw one of the eighty-one virtues from the central axis when you want a quiet starting point.</p>` +
+      `<div class="ar-oracle-medallion${fresh ? ' spin' : ''}" aria-hidden="true"><span>✦</span></div>` +
+      `<div class="ar-wcard ar-oracle-card">` +
+        `<div class="ar-wcard-kicker">${esc(r.name)} Realm · ${esc(r.temple)}</div>` +
+        `<h3>${esc(v.name)}</h3>` +
+        `<p class="ar-oracle-ess">${esc(v.essence)}</p>` +
+        `<p class="ar-wsub">${esc(v.ask || `Where is ${v.name.toLowerCase()} asking for your attention today?`)}</p>` +
+        `<div class="ar-wcard-row center">` +
+          `<button type="button" class="ar-wbtn primary" data-act="oracle-go" data-slug="${v.slug}">${v.portrait ? 'Speak with Advisor' : `Enter ${esc(r.name)} Realm`}</button>` +
+          `<button type="button" class="ar-wbtn${lit ? ' lit' : ''}" data-act="kindle" data-slug="${v.slug}">✦ ${lit ? 'Kindled' : 'Kindle Virtue'}</button>` +
+          `<button type="button" class="ar-wbtn" data-act="start-quest" data-slug="${v.slug}">⚔ Accept as Quest</button>` +
+        `</div>` +
+      `</div>` +
+      `<button type="button" class="ar-wbtn primary ar-oracle-draw" data-act="oracle-draw">☉ Draw Another Virtue</button>` +
+    `</div>`;
 }
 
 /* ---------- entry + exit ---------- */
@@ -1425,6 +1856,7 @@ export async function openAretoria(opts = {}) {
   S.open = true;
   firstVisitParam();
   migrateFirstVisit();
+  S.world = loadWorldState();
   S.artMobile = preferMobileArt();
   S.returnFocus = opts.returnFocus || document.activeElement;
   if (!nameAsked()) { $('.ar-name').hidden = false; $('.ar-name').classList.add('first'); } // same frame as the root: no flash
