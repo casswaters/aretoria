@@ -5,7 +5,7 @@
 import {
   REALMS, REALM_ORDER, SHADOW_ID, VIRTUES,
   virtueBySlug, advisorTitle, guideLabel
-} from './aretoria-data.js?v=55';
+} from './aretoria-data.js?v=56';
 
 const realmById = (id) => REALMS.find((r) => r.id === id) || null;
 
@@ -122,6 +122,7 @@ export function emptyWorldState() {
     kindled: {},
     quests: [],
     landmarks: {},
+    crossroads: [],
     draws: { lastDate: '', lastSlug: '', total: 0 }
   };
 }
@@ -175,6 +176,18 @@ export function sanitizeWorldState(raw) {
       };
     }
   }
+  if (Array.isArray(raw.crossroads)) {
+    base.crossroads = raw.crossroads
+      .filter((c) => c && typeof c === 'object' && typeof c.id === 'string' && virtueBySlug(c.virtue))
+      .slice(0, 40)
+      .map((c) => ({
+        id: c.id.slice(0, 48),
+        title: String(c.title || '').slice(0, 80),
+        virtue: c.virtue,
+        realm: virtueBySlug(c.virtue).realm,
+        at: typeof c.at === 'string' ? c.at.slice(0, 10) : ''
+      }));
+  }
   if (raw.draws && typeof raw.draws === 'object') {
     base.draws = {
       lastDate: typeof raw.draws.lastDate === 'string' ? raw.draws.lastDate.slice(0, 10) : '',
@@ -207,7 +220,8 @@ export function saveWorldState(state, storage = globalThis.localStorage) {
 export function computeLight(state) {
   const kindledCount = Object.keys(state.kindled || {}).length;
   const completedCount = (state.quests || []).filter((q) => !!q.completedAt).length;
-  return kindledCount + completedCount * 2;
+  const crossroadsCount = Array.isArray(state.crossroads) ? state.crossroads.length : 0;
+  return kindledCount + completedCount * 2 + crossroadsCount * 2;
 }
 
 export function templeRank(kindledCount) {
@@ -525,4 +539,433 @@ export function sanctuarySvg(state, selectedLandmarkId = '') {
     `<text x="${cx}" y="391" text-anchor="middle" fill="#e8dcc2" font-size="8.5">☽</text>` +
     `<text x="${cx}" y="407" text-anchor="middle" fill="#c9ba9a" font-size="8.5" letter-spacing="0.8" font-family="Cinzel,serif">VEIL LANTERN · SHADOW</text>` +
     `</g></svg>`;
+}
+
+
+export const PILGRIM_RANKS = Object.freeze([
+  { min: 45, name: 'Luminous' },
+  { min: 28, name: 'Keeper of the Axis' },
+  { min: 15, name: 'Builder' },
+  { min: 6, name: 'Kindler' },
+  { min: 1, name: 'Seeker' },
+  { min: 0, name: 'Wanderer' }
+]);
+
+export const CROSSROADS = Object.freeze([
+  {
+    id: 'unspoken-truth',
+    title: 'The Unspoken Truth',
+    scene: 'Someone you respect is walking straight into a costly mistake, and everyone else in the room is smiling politely. Speaking up may bruise the moment; staying quiet lets them pay the bill later.',
+    options: [
+      {
+        virtue: 'honesty',
+        stance: 'Speak plainly before the door closes.',
+        counsel: 'Kindness without truth is just a slower betrayal. Say what you see cleanly, without heat.',
+        outcome: 'You chose clear speech over easy comfort. Truth spoken early leaves a smaller scar than silence kept too long.'
+      },
+      {
+        virtue: 'tact',
+        stance: 'Pull them aside privately after the room clears.',
+        counsel: 'A truth handed over in front of an audience feels like a verdict. Give it in private so they can actually hear it.',
+        outcome: 'You protected their dignity while keeping your integrity intact. Timing turned a confrontation into counsel.'
+      },
+      {
+        virtue: 'understanding',
+        stance: 'Ask two honest questions before offering judgment.',
+        counsel: 'You may be missing a piece of the map they are holding. Let curiosity open the door first.',
+        outcome: 'You traded certainty for clarity. Listening first revealed what needed to be said and what did not.'
+      }
+    ]
+  },
+  {
+    id: 'unfair-credit',
+    title: 'The Unfair Credit',
+    scene: 'Work you poured late nights into is praised in public, and someone else steps forward to accept the applause without mentioning your name. You feel the heat rise in your chest.',
+    options: [
+      {
+        virtue: 'assertiveness',
+        stance: 'Step in calmly and name your part in the work.',
+        counsel: 'Standing up for your effort is not vanity. State the facts clearly and let the record stand.',
+        outcome: 'You claimed what you built without making a scene. Self-respect needs no shouting to be heard.'
+      },
+      {
+        virtue: 'dignity',
+        stance: 'Hold your composure now and address them directly afterward.',
+        counsel: 'Do not hand your steadiness to someone else in a crowded room. Speak eye to eye when the noise dies down.',
+        outcome: 'You kept command of yourself first. A private reckoning carried twice the weight of a public flare.'
+      },
+      {
+        virtue: 'detachment',
+        stance: 'Let the applause pass and keep your eye on the craft itself.',
+        counsel: 'Credit fades by next week; the skill you forged stays in your hands. Decide whether this battle is worth your peace.',
+        outcome: 'You refused to let someone else price your worth. The work itself remains yours.'
+      }
+    ]
+  },
+  {
+    id: 'crowded-hour',
+    title: 'The Crowded Hour',
+    scene: 'Three good people ask for your help in the same week, while your own energy is already running thin. Saying yes to all of them means showing up half-present for everyone, including yourself.',
+    options: [
+      {
+        virtue: 'moderation',
+        stance: 'Accept one request fully and decline the other two honestly.',
+        counsel: 'A clean no protects the yes you actually mean. Spread too thin, even good intentions turn brittle.',
+        outcome: 'You guarded your limits so your presence stayed real. One kept promise outweighs three exhausted ones.'
+      },
+      {
+        virtue: 'generosity',
+        stance: 'Give a small, focused slice of help where it matters most.',
+        counsel: 'You do not have to carry the whole weight to lighten someone else. Offer ten honest minutes where they count.',
+        outcome: 'You found the middle path between burnout and withdrawal. Small, steady gifts travel far.'
+      },
+      {
+        virtue: 'orderliness',
+        stance: 'Pause, map the week on paper, and set clear times before answering.',
+        counsel: 'Chaos makes every request feel urgent. Put the hours in front of your eyes and let reality decide.',
+        outcome: 'You replaced guilt with structure. Seeing the real shape of the week quieted the noise.'
+      }
+    ]
+  },
+  {
+    id: 'quiet-fracture',
+    title: 'The Quiet Fracture',
+    scene: 'A friendship that used to feel effortless has cooled into brief, polite messages. Neither of you named what shifted, and the distance grows heavier every month.',
+    options: [
+      {
+        virtue: 'courage',
+        stance: 'Send the first honest message and name the distance.',
+        counsel: 'Someone has to step across the awkward ground first. Risk a small vulnerability to save a real bond.',
+        outcome: 'You broke the stalemate with candor. Even an imperfect opening beats a slow fade.'
+      },
+      {
+        virtue: 'compassion',
+        stance: 'Reach out with warmth and zero demand for an explanation.',
+        counsel: 'They may be carrying a season you cannot see. Let them feel welcome before asking why they went quiet.',
+        outcome: 'You led with grace instead of keeping score. Warmth without pressure opens doors that pride keeps shut.'
+      },
+      {
+        virtue: 'acceptance',
+        stance: 'Honor what the season was without forcing it to stay the same.',
+        counsel: 'Not every bond keeps the same shape forever. Gratitude for what was leaves room for what comes next.',
+        outcome: 'You released the grip of resentment. Holding a relationship lightly let peace return.'
+      }
+    ]
+  },
+  {
+    id: 'fork-without-map',
+    title: 'The Fork Without a Map',
+    scene: 'A real opportunity sits in front of you, but the path is unproven and the safe route is right beside it. Everyone around you has a confident opinion, and none of them have to live with the result.',
+    options: [
+      {
+        virtue: 'resolve',
+        stance: 'Commit to the unproven path with a clear first milestone.',
+        counsel: 'Waiting for certainty is just choosing the safe route by default. Step forward and let action teach you.',
+        outcome: 'You chose movement over hesitation. Courage turns an unmarked road into your own ground.'
+      },
+      {
+        virtue: 'preparedness',
+        stance: 'Test the new path on a small scale before burning the bridge.',
+        counsel: 'Boldness does not require blindness. Run a real experiment so your leap lands on solid rock.',
+        outcome: 'You paired ambition with craft. Testing the ground turned a gamble into a deliberate stride.'
+      },
+      {
+        virtue: 'vision',
+        stance: 'Ask which choice you will be proud to explain ten years from now.',
+        counsel: 'Short-term comfort is loud; long-term regret is quiet and permanent. Zoom out until the right road clears.',
+        outcome: 'You judged the fork by the life you want to build, not the fear of the afternoon.'
+      }
+    ]
+  },
+  {
+    id: 'heavy-crown',
+    title: 'The Heavy Crown',
+    scene: 'Others are looking to you for steady leadership during a messy week when you feel just as uncertain as they do. Pretending you know everything feels hollow; showing panic will rattle the room.',
+    options: [
+      {
+        virtue: 'sincerity',
+        stance: 'Admit what is unknown, then name the next steady step.',
+        counsel: 'People do not need a flawless statue. They need someone honest enough to face the storm with them.',
+        outcome: 'Your candor steadied the room more than false confidence ever could.'
+      },
+      {
+        virtue: 'resilience',
+        stance: 'Absorb the shock, keep your voice calm, and hold the line.',
+        counsel: 'Strength is often just refusing to pass your panic downstream. Stand firm until the dust settles.',
+        outcome: 'You became the anchor the room needed. Composure under weight is quiet power.'
+      },
+      {
+        virtue: 'cooperation',
+        stance: 'Bring the sharpest voices together and share the problem openly.',
+        counsel: 'Carrying the whole roof alone is pride dressed up as duty. Shared load builds shared ownership.',
+        outcome: 'You traded solitary strain for collective strength. The answer came faster together.'
+      }
+    ]
+  },
+  {
+    id: 'borrowed-certainty',
+    title: 'The Borrowed Certainty',
+    scene: 'You catch yourself repeating an old belief you inherited years ago, and for the first time you notice it no longer fits what you have actually lived. Letting it go feels like losing firm footing.',
+    options: [
+      {
+        virtue: 'authenticity',
+        stance: 'Examine it honestly and keep only what rings true in your own life.',
+        counsel: 'A conviction you never tested is only rented. Make your beliefs yours or set them down.',
+        outcome: 'You traded borrowed armor for lived truth. Real footing is built from the inside out.'
+      },
+      {
+        virtue: 'humility',
+        stance: 'Admit you might have been wrong and stay open to learning.',
+        counsel: 'Growth begins the second you stop defending an old draft of yourself. Let wonder outrank pride.',
+        outcome: 'You made room to grow without condemning who you used to be.'
+      },
+      {
+        virtue: 'wonder',
+        stance: 'Treat the question as an open horizon rather than a threat.',
+        counsel: 'Not knowing is not failure; it is the doorway to seeing with fresh eyes.',
+        outcome: 'You turned doubt into curiosity. The world grew wider the moment you stopped forcing it small.'
+      }
+    ]
+  },
+  {
+    id: 'unfinished-debt',
+    title: 'The Unfinished Debt',
+    scene: 'You made a small promise weeks ago that slipped through the cracks. The other person has probably forgotten, and nobody will call you out if you quietly let it vanish.',
+    options: [
+      {
+        virtue: 'integrity',
+        stance: 'Keep the promise anyway, even late.',
+        counsel: 'Your word matters most when nobody is watching. Close the loop so your own mind knows you mean what you say.',
+        outcome: 'You repaired an invisible crack before it could widen. Trust in yourself grew stronger.'
+      },
+      {
+        virtue: 'responsibility',
+        stance: 'Own the miss plainly and offer a clear way to make it right.',
+        counsel: 'A clean apology without excuses earns more respect than silent avoidance ever will.',
+        outcome: 'You faced a small lapse head-on and turned it into proof of reliability.'
+      },
+      {
+        virtue: 'forgiveness',
+        stance: 'Release the shame of the slip so you can act cleanly now.',
+        counsel: 'Beating yourself up stalls repair. Forgive the mistake, then do the next right thing.',
+        outcome: 'You stepped out of guilt and back into motion.'
+      }
+    ]
+  },
+  {
+    id: 'loud-room',
+    title: 'The Loud Room',
+    scene: 'An argument flares online or around the table, and every side is sharpening its cleverest jab. You have a sharp reply ready that would win the room and harden every heart in it.',
+    options: [
+      {
+        virtue: 'serenity',
+        stance: 'Hold your fire and let the noise spend itself.',
+        counsel: 'Not every spark deserves your oxygen. Peace is not weakness; it is refusing to be baited.',
+        outcome: 'You kept your center while the room spun. Silence said more than another clever line.'
+      },
+      {
+        virtue: 'gentleness',
+        stance: 'Lower the temperature with one calm, human sentence.',
+        counsel: 'A soft answer breaks the rhythm of hostility. Speak to the person, not the performance.',
+        outcome: 'You shifted the gravity of the room with quiet steadiness.'
+      },
+      {
+        virtue: 'equanimity',
+        stance: 'Step back and weigh what is actually true beneath the heat.',
+        counsel: 'When everyone is performing certainty, balance is the rarest gift in the room.',
+        outcome: 'You saw past the spectacle and kept your judgment clear.'
+      }
+    ]
+  },
+  {
+    id: 'sudden-windfall',
+    title: 'The Unexpected Margin',
+    scene: 'A surprise gap opens in your week or your resources: extra time, unexpected energy, or a rare quiet afternoon. Habit pulls you straight toward busywork or mindless scrolling.',
+    options: [
+      {
+        virtue: 'gratitude',
+        stance: 'Pause, savor the breathing room, and thank someone who helped you get here.',
+        counsel: 'Abundance feels thin until you actually notice it. Receive the gift with open hands.',
+        outcome: 'You turned a spare afternoon into genuine fullness instead of letting it evaporate.'
+      },
+      {
+        virtue: 'creativity',
+        stance: 'Spend the quiet hour building something that did not exist this morning.',
+        counsel: 'Unscheduled margin is the rarest soil for original work. Plant something small and real.',
+        outcome: 'You used free time to create rather than consume, and left a mark that lasts.'
+      },
+      {
+        virtue: 'service',
+        stance: 'Use part of the margin to quietly lift a burden off someone else.',
+        counsel: 'Overflow is meant to move. One unhurried act of help multiplies the gift.',
+        outcome: 'You turned spare strength into shelter for someone who needed it.'
+      }
+    ]
+  },
+  {
+    id: 'second-chance',
+    title: 'The Second Chance',
+    scene: 'Someone who let you down before comes back asking for another shot. They seem genuinely changed, yet the memory of the last disappointment is still sharp.',
+    options: [
+      {
+        virtue: 'fairness',
+        stance: 'Offer a clear, bounded path to rebuild trust step by step.',
+        counsel: 'Grace and boundaries belong together. Give them a real chance without erasing what you learned.',
+        outcome: 'You balanced mercy with clarity. Trust can grow again on honest terms.'
+      },
+      {
+        virtue: 'hope',
+        stance: 'Bet on who they are becoming rather than freezing them in their worst day.',
+        counsel: 'People grow when someone leaves the door slightly open. Let hope lead with eyes open.',
+        outcome: 'You offered the rarest gift: room to become better than yesterday.'
+      },
+      {
+        virtue: 'patience',
+        stance: 'Say you are open, and let steady actions over time answer the question.',
+        counsel: 'Time is the truest test of change. You do not need to decide everything in one afternoon.',
+        outcome: 'You let time do the sorting instead of rushing into either bitterness or blind trust.'
+      }
+    ]
+  },
+  {
+    id: 'long-silence',
+    title: 'The Long Silence',
+    scene: 'You have been working hard toward something that matters, and nothing seems to be moving yet. No applause, no breakthrough, just ordinary days that feel invisible.',
+    options: [
+      {
+        virtue: 'perseverance',
+        stance: 'Keep laying bricks today without checking the scoreboard.',
+        counsel: 'Roots grow underground long before a leaf breaks the soil. Stay faithful to the craft.',
+        outcome: 'You refused to quit in the quiet middle. Endurance turns ordinary days into foundations.'
+      },
+      {
+        virtue: 'flexibility',
+        stance: 'Step back, inspect your approach, and try one fresh angle.',
+        counsel: 'Stubbornness repeats a stuck move; wisdom adjusts the sail while keeping the destination.',
+        outcome: 'You kept the goal alive by letting the method evolve.'
+      },
+      {
+        virtue: 'faith',
+        stance: 'Rest in the quiet conviction that honest work is never wasted.',
+        counsel: 'Even unseen effort shapes the builder. Walk steady through the mist.',
+        outcome: 'You found calm inside the waiting. The silence no longer felt empty.'
+      }
+    ]
+  }
+]);
+
+export function pilgrimRank(state) {
+  const light = computeLight(state);
+  for (const r of PILGRIM_RANKS) {
+    if (light >= r.min) return r.name;
+  }
+  return 'Wanderer';
+}
+
+export function dominantTemple(state) {
+  let best = null;
+  for (const id of REALM_ORDER) {
+    const p = realmProgress(state, id);
+    if (p.kindled > 0 && (!best || p.kindled > best.kindled)) {
+      best = { realmId: id, name: realmById(id).name, kindled: p.kindled, rank: p.rank };
+    }
+  }
+  return best;
+}
+
+export function chooseCrossroads(state, dilemmaId, virtueSlug, isoDate) {
+  const d = CROSSROADS.find((x) => x.id === dilemmaId);
+  const opt = d && d.options.find((o) => o.virtue === virtueSlug);
+  const v = virtueBySlug(virtueSlug);
+  if (!d || !opt || !v) return { state, ok: false };
+  const prev = Array.isArray(state.crossroads) ? state.crossroads : [];
+  const already = prev.some((c) => c.id === dilemmaId);
+  const entry = { id: dilemmaId, title: d.title, virtue: virtueSlug, realm: v.realm, at: isoDate };
+  const nextChronicle = [entry, ...prev.filter((c) => c.id !== dilemmaId)].slice(0, 40);
+  const withChoice = { ...state, crossroads: nextChronicle };
+  const { state: withKindle } = kindleVirtue(withChoice, virtueSlug, isoDate);
+  return { state: withKindle, ok: true, newlyChosen: !already, dilemma: d, option: opt, virtue: v };
+}
+
+export function guideWhisper(state, isoDate) {
+  const light = computeLight(state);
+  const rank = pilgrimRank(state);
+  const active = (state.quests || []).filter((q) => !q.completedAt);
+  const dom = dominantTemple(state);
+  const cr = Array.isArray(state.crossroads) ? state.crossroads : [];
+  const g = guideLabel();
+  if (active.length) {
+    return {
+      rank,
+      action: 'quests',
+      text: `${rank} · "${active[0].title}" awaits your next step.`
+    };
+  }
+  if (light === 0) {
+    return {
+      rank,
+      action: 'quests',
+      text: `${rank} · ${g} invites you to face a Crossroads or kindle your first star.`
+    };
+  }
+  if (light >= 5 && cr.length < 2) {
+    return {
+      rank,
+      action: 'quests',
+      text: `${rank} · A new Crossroads is waiting in the plaza.`
+    };
+  }
+  if (dom && light >= 3) {
+    return {
+      rank,
+      action: 'sanctuary',
+      text: `${rank} · ${dom.name} burns brightest in your Sanctuary (${light} Light).`
+    };
+  }
+  return {
+    rank,
+    action: 'oracle',
+    text: `${rank} · ${light} Light gathered. Draw from the Axis or walk the Shadow bridge.`
+  };
+}
+
+export function sanctuary3DModel(state) {
+  const light = computeLight(state);
+  const temples = REALM_ORDER.map((id, i) => {
+    const angle = (i / REALM_ORDER.length) * Math.PI * 2 - Math.PI / 2;
+    const prog = realmProgress(state, id);
+    const r = realmById(id);
+    const frac = prog.total ? prog.kindled / prog.total : 0;
+    return {
+      id,
+      name: r.name,
+      temple: r.temple,
+      angle,
+      kindled: prog.kindled,
+      total: prog.total,
+      rank: prog.rank,
+      height: 0.34 + frac * 1.15,
+      glow: 0.18 + frac * 0.82,
+      stars: prog.virtues.map((v, vi) => ({
+        slug: v.slug,
+        name: v.name,
+        lit: !!state.kindled[v.slug],
+        orbitA: (vi / prog.virtues.length) * Math.PI * 2,
+        orbitR: 0.24 + (vi % 2) * 0.09,
+        orbitY: 0.18 + (vi % 3) * 0.24
+      }))
+    };
+  });
+  const landmarks = unlockedLandmarks(state).map((l, i) => {
+    const angle = (i / LANDMARKS.length) * Math.PI * 2 - Math.PI / 3;
+    return { ...l, angle, radius: 1.56 };
+  });
+  return {
+    light,
+    rank: pilgrimRank(state),
+    kindledTotal: Object.keys(state.kindled || {}).length,
+    temples,
+    landmarks,
+    shadowId: SHADOW_ID
+  };
 }

@@ -390,7 +390,45 @@ async function applyRoom() {
   S.cur = { id, src, gain: g };
 }
 
+export const GAME_CUES = ['attune1', 'attune2', 'attune3', 'attuneComplete', 'monumentRise', 'crossroadsChoose'];
+export function playCue(ctx, dest, verbBus, name, t = ctx.currentTime + UI_LEAD) {
+  const lift = (to) => { const g = ctx.createGain(); g.gain.value = 4; g.connect(to); return g; };
+  const B = { ctx, dry: lift(dest), wet: lift(verbBus) };
+  const bellCue = (B2, t2, f, o = {}) => bell(B2, t2, f, { ...o, attack: Math.max(0.012, o.attack || 0), tailK: 2 });
+  if (name === 'attune1') {
+    bellCue(B, t, hz(N.D5), { gain: 0.05, decay: 1.8, bright: 0.65, pan: -0.2 });
+    bellCue(B, t + 0.06, hz(N.A5), { gain: 0.04, decay: 2.0, bright: 0.7, pan: 0.2 });
+  } else if (name === 'attune2') {
+    bellCue(B, t, hz(N.Fs5), { gain: 0.052, decay: 1.9, bright: 0.75, pan: -0.2 });
+    bellCue(B, t + 0.06, hz(N.D6), { gain: 0.045, decay: 2.2, bright: 0.8, pan: 0.2 });
+  } else if (name === 'attune3') {
+    bellCue(B, t, hz(N.A5), { gain: 0.055, decay: 2.1, bright: 0.85, pan: -0.25 });
+    bellCue(B, t + 0.05, hz(N.D6), { gain: 0.05, decay: 2.4, bright: 0.88, pan: 0.25 });
+  } else if (name === 'attuneComplete') {
+    [N.D4, N.A4, N.D5, N.Fs5, N.A5, N.D6].forEach((m, i) =>
+      bellCue(B, t + i * 0.055, hz(m), { gain: 0.036, decay: 3.4, bright: 0.8, pan: (i - 2.5) * 0.22, attack: 0.025 })
+    );
+  } else if (name === 'monumentRise') {
+    bellCue(B, t, hz(N.D3), { gain: 0.06, decay: 3.4, bright: 0.4, pan: 0, attack: 0.035 });
+    bellCue(B, t + 0.08, hz(N.A3), { gain: 0.05, decay: 3.2, bright: 0.5, pan: -0.2, attack: 0.03 });
+    bellCue(B, t + 0.18, hz(N.D5), { gain: 0.045, decay: 2.8, bright: 0.75, pan: 0.2, attack: 0.025 });
+    bellCue(B, t + 0.28, hz(N.Fs5), { gain: 0.04, decay: 3.0, bright: 0.8, pan: 0, attack: 0.025 });
+  } else if (name === 'crossroadsChoose') {
+    [N.D5, N.E5, N.A5, N.D6].forEach((m, i) =>
+      bellCue(B, t + i * 0.07, hz(m), { gain: 0.04, decay: 2.2, bright: 0.7, pan: (i - 1.5) * 0.24, attack: 0.018 })
+    );
+  }
+}
+
 const uiRequest = makeUiArbiter((name) => { if (S.ctx && S.ctx.state === 'running') playUi(S.ctx, S.ui, S.uiVerb, name, S.ctx.currentTime + UI_LEAD); });
+let lastCueAt = 0;
+function playGameCue(name) {
+  if (!S.on || !S.ctx || S.ctx.state !== 'running') return;
+  const now = performance.now();
+  if (now - lastCueAt < 70) return;
+  lastCueAt = now;
+  playCue(S.ctx, S.ui, S.uiVerb, name, S.ctx.currentTime + UI_LEAD);
+}
 
 export const sound = {
   get on() { return S.on; },
@@ -407,6 +445,10 @@ export const sound = {
   },
   /** Soft UI cue: 'tap' | 'open' | 'gate' | 'close'. Silent unless sound is on and running. */
   ui(name) { if (S.on && S.ctx && S.ctx.state === 'running') uiRequest(name); },   // never queued while suspended, so no burst on resume
+  attuneHit(step) { playGameCue(step === 1 ? 'attune1' : step === 2 ? 'attune2' : 'attune3'); },
+  attuneComplete() { playGameCue('attuneComplete'); },
+  monumentRise() { playGameCue('monumentRise'); },
+  crossroadsChoose() { playGameCue('crossroadsChoose'); },
   onChange(f) { S.listeners.add(f); return () => S.listeners.delete(f); },
   init() {
     S.on = readPref();

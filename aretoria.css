@@ -834,3 +834,60 @@ html:has(.ar:not([hidden])), html:has(.ar:not([hidden])) body { background: #050
 @media (prefers-reduced-motion: reduce) {
   .ar-oracle-medallion.spin { animation: none; }
 }
+
+
+/* ---------- v80: 3D Citadel, Resonance Attunement, Crossroads & Living Guide Whisper ---------- */
+.ar-whisper { position: absolute; left: 20px; bottom: 78px; max-width: min(320px, 52vw); z-index: 6; appearance: none; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; padding: 8px 13px; border-radius: 999px; background: rgba(12,9,24,.82); border: 1px solid rgba(241,213,142,.42); color: #f8f1e1; font-family: var(--serif); font-size: .92rem; line-height: 1.25; text-align: left; backdrop-filter: blur(8px); box-shadow: 0 6px 22px rgba(0,0,0,.42), 0 0 18px rgba(241,213,142,.14); transition: border-color .2s, box-shadow .2s; }
+.ar-whisper:hover, .ar-whisper:focus-visible { border-color: #fff1c1; box-shadow: 0 6px 26px rgba(0,0,0,.5), 0 0 24px rgba(241,213,142,.35); outline: none; }
+.ar-whisper-dot { color: #fff1c1; font-size: .85rem; flex: 0 0 auto; }
+
+.ar-citadel-wrap { position: relative; width: 100%; height: 370px; margin: 12px 0 14px; border-radius: 20px; overflow: hidden; border: 1px solid rgba(241,213,142,.38); background: #070512; box-shadow: 0 14px 40px rgba(0,0,0,.55), inset 0 0 40px rgba(241,213,142,.08); touch-action: none; }
+.ar-citadel-canvas { width: 100%; height: 100%; display: block; cursor: grab; }
+.ar-citadel-canvas:active { cursor: grabbing; }
+
+.ar-san-lmpills { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 8px 0 12px; }
+.ar-lm-pill { appearance: none; cursor: pointer; padding: 5px 11px; border-radius: 999px; border: 1px solid rgba(241,213,142,.26); background: rgba(14,11,26,.82); color: #ddd2b8; font-family: var(--display); font-size: .68rem; letter-spacing: .07em; }
+.ar-lm-pill.placed { border-color: rgba(241,213,142,.62); color: #fff6dc; }
+.ar-lm-pill.on { border-color: #fff1c1; background: rgba(241,213,142,.2); color: #fffaf0; box-shadow: 0 0 14px rgba(241,213,142,.3); }
+
+.ar-qtabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 12px 0 16px; }
+.ar-qtab { appearance: none; cursor: pointer; padding: 7px 13px; border-radius: 999px; border: 1px solid rgba(241,213,142,.3); background: rgba(14,11,26,.8); color: #ddd2b8; font-family: var(--display); font-size: .72rem; letter-spacing: .08em; }
+.ar-qtab.on { border-color: #fff1c1; background: rgba(241,213,142,.2); color: #fffaf0; box-shadow: 0 0 16px rgba(241,213,142,.28); }
+
+.ar-cr-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0 10px; color: #e8dcc2; font-family: var(--display); font-size: .74rem; letter-spacing: .08em; }
+.ar-cr-scene { font-size: 1.08rem !important; color: #fff6dc !important; line-height: 1.5 !important; }
+.ar-cr-outcome { font-size: 1.1rem !important; color: #fff6dc !important; line-height: 1.5 !important; }
+.ar-cr-opts { display: grid; gap: 10px; margin-top: 12px; }
+.ar-cr-opt { appearance: none; cursor: pointer; text-align: left; width: 100%; padding: 14px 16px; border-radius: 16px; background: linear-gradient(155deg, rgba(22,17,38,.88), rgba(11,8,22,.9)); border: 1px solid rgba(241,213,142,.3); color: #f6efdf; transition: border-color .2s, box-shadow .2s; }
+.ar-cr-opt:hover, .ar-cr-opt:focus-visible { border-color: #fff1c1; box-shadow: 0 0 24px rgba(241,213,142,.24); outline: none; }
+.ar-cr-opt.chosen { border-color: #fff1c1; background: linear-gradient(155deg, rgba(46,36,68,.9), rgba(18,14,32,.92)); }
+.ar-cr-vhead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 5px; }
+.ar-cr-vhead strong { font-family: var(--display); font-size: .92rem; letter-spacing: .1em; color: #fff1c1; }
+.ar-cr-vhead span { font-family: var(--display); font-size: .68rem; letter-spacing: .08em; color: #cbbd99; }
+.ar-cr-stance { font-size: 1.05rem; color: #fffaf0; font-weight: 600; margin-bottom: 5px; }
+.ar-cr-counsel { margin: 0; color: #ddd2b8; font-style: italic; font-size: .96rem; line-height: 1.4; }
+
+.ar-tilt { position: relative; overflow: hidden; transform: perspective(800px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .18s ease-out, border-color .2s, box-shadow .2s; }
+.ar-tilt::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255,244,210,.14), transparent 55%); opacity: 0; transition: opacity .25s; }
+.ar-tilt:hover::after { opacity: 1; }
+
+.ar-attune { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; padding: 16px; background: rgba(4,3,12,.84); backdrop-filter: blur(10px); opacity: 0; transition: opacity .25s ease; }
+.ar-attune.show { opacity: 1; }
+.ar-attune[hidden] { display: none; }
+.ar-attune-card { position: relative; width: min(390px, calc(100vw - 24px)); padding: 22px 18px 18px; border-radius: 22px; background: radial-gradient(circle at 50% 35%, rgba(28,22,48,.96), rgba(9,7,20,.98)); border: 1px solid rgba(241,213,142,.52); box-shadow: 0 20px 60px rgba(0,0,0,.7), 0 0 40px rgba(241,213,142,.18); text-align: center; }
+.ar-attune-card h3 { margin: 0 0 4px; font-family: var(--display); font-size: 1.15rem; letter-spacing: .1em; color: #fff6dc; font-weight: 500; }
+.ar-attune-sub { margin: 0 0 10px; color: #d6cdb6; font-size: .95rem; }
+.ar-attune-stage { width: 256px; height: 256px; margin: 4px auto 8px; cursor: pointer; touch-action: manipulation; border-radius: 50%; }
+.ar-attune-canvas { width: 100%; height: 100%; display: block; }
+.ar-attune-hint { margin: 6px 0 10px; color: #f1d58e; font-family: var(--display); font-size: .72rem; letter-spacing: .08em; min-height: 1.3em; }
+.ar-attune-skip { margin-top: 2px; }
+
+@media (max-width: 699px) {
+  .ar-whisper { left: 10px; bottom: calc(60px + max(12px, env(safe-area-inset-bottom))); max-width: calc(56vw - 12px); padding: 7px 10px; font-size: .82rem; border-radius: 14px; }
+  .ar-citadel-wrap { height: 310px; }
+  .ar-attune-stage { width: 230px; height: 230px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ar-tilt { transform: none !important; }
+  .ar-tilt::after { display: none; }
+}
