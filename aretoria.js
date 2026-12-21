@@ -29,19 +29,19 @@ import {
   guardianRole, guardianLine, guardianPortraitPath, irishnuPortraitPath, realmBackdropPath, HUB_ART, IRISHNU_AVATAR,
   mobileArtPath, pickArtPath, ART_MOBILE_MQ, ARRIVAL, arrivalWindow,
   NAME_KEY, NAME_ASKED_KEY, FIRST_VISIT_KEY, REALM_ORDER, NAME_MAX, NAME_FALLBACK, cleanName, nameForms, guideName, guideLabel, GUIDE_ART, GUIDE_KEY, isFamilyGuide
-} from './aretoria-data.js?v=57';
-import { SCENES, figureSvg, FIGURE_FOR, gateGlyph } from './aretoria-art.js?v=57';
-import { sound } from './aretoria-audio.js?v=57';
+} from './aretoria-data.js?v=58';
+import { SCENES, figureSvg, FIGURE_FOR, gateGlyph } from './aretoria-art.js?v=58';
+import { sound } from './aretoria-audio.js?v=58';
 import {
   ARCHETYPES, LANDMARKS, CROSSROADS, loadWorldState, saveWorldState, computeLight, realmProgress,
   kindleVirtue, dailyTrialFor, drawVirtue, forgeQuest, toggleQuestStep,
   markConsultedForRealmOrVirtue, completeQuest, removeQuest, unlockedLandmarks,
   placeLandmark, exportWorldState, importWorldState, formatCaptainsLogSummary,
   pilgrimRank, dominantTemple, chooseCrossroads, guideWhisper, sanctuary3DModel
-} from './aretoria-world.js?v=57';
-import { mountCitadel, mountAttunement } from './aretoria-citadel.js?v=57';
+} from './aretoria-world.js?v=58';
+import { mountCitadel, mountAttunement } from './aretoria-citadel.js?v=58';
 
-const VERSION = 57;
+const VERSION = 58;
 const MET_KEY = 'mec-aretoria:met-irishnu';
 const FIRST_SESSION_KEY = 'mec-aretoria:first-visit-session'; // sessionStorage: this visit (browser session) began as the first
 
@@ -821,54 +821,54 @@ function layoutHub() {
     // Compute exact screen anchor for each of the 6 virtue spires
     const lowerIds = [REALM_ORDER[0], REALM_ORDER[2], REALM_ORDER[4]]; // Courage, Humanity, Wisdom
     const upperIds = [REALM_ORDER[1], REALM_ORDER[3], REALM_ORDER[5]]; // Justice, Temperance, Transcendence
-    const padX = (id) => (id === 'transcendence' ? 48 : id === 'temperance' ? 42 : 34);
-    const minSep = Math.max(92, Math.min(118, (w - 32) / 3));
+    const maxGateH = Math.max(...REALM_ORDER.map((id) => (byId[id] && byId[id].offsetHeight) || 74));
+    const minSpireY = Math.min(...REALM_ORDER.map((id) => toScreen(T[id])[1]));
+    const maxSpireY = Math.max(...REALM_ORDER.map((id) => toScreen(T[id])[1]));
+    const lowerY = minSpireY - Math.max(46, Math.min(64, (minSpireY - topSafe) * 0.28));
+    const upperY = Math.max(topSafe + maxGateH / 2 + 2, lowerY - (maxGateH + 12));
 
-    const placeTier = (ids, liftY) => {
+    const placeTier = (ids, tierY) => {
       const pts = ids.map((id) => {
         const [sx, sy] = toScreen(T[id]);
-        const p = padX(id);
-        return { id, sx, sy, x: Math.min(Math.max(sx, p), w - p), y: sy - liftY, p };
+        const g = byId[id];
+        const halfW = ((g && g.offsetWidth) || 64) / 2 + 6;
+        return { id, sx, sy, x: Math.min(Math.max(sx, halfW), w - halfW), y: tierY, halfW };
       });
-      // Enforce clean horizontal separation inside the tier while keeping doors anchored over their spires
       for (let i = 1; i < pts.length; i++) {
-        if (pts[i].x - pts[i - 1].x < minSep) {
-          pts[i - 1].x = Math.max(pts[i - 1].p, pts[i].x - minSep);
+        const need = pts[i - 1].halfW + pts[i].halfW + 6;
+        if (pts[i].x - pts[i - 1].x < need) {
+          pts[i - 1].x = Math.max(pts[i - 1].halfW, pts[i].x - need);
         }
       }
       for (let i = pts.length - 2; i >= 0; i--) {
-        if (pts[i + 1].x - pts[i].x < minSep) {
-          pts[i + 1].x = Math.min(w - pts[i + 1].p, pts[i].x + minSep);
+        const need = pts[i].halfW + pts[i + 1].halfW + 6;
+        if (pts[i + 1].x - pts[i].x < need) {
+          pts[i + 1].x = Math.min(w - pts[i + 1].halfW, pts[i].x + need);
         }
       }
       return pts;
     };
 
-    const minSpireY = Math.min(...REALM_ORDER.map((id) => toScreen(T[id])[1]));
-    const skyRoom = minSpireY - topSafe;
-    const lowerLift = Math.max(44, Math.min(62, skyRoom * 0.27));
-    const upperLift = Math.max(lowerLift + 76, Math.min(lowerLift + 96, skyRoom - 38));
-
     const placed = [
-      ...placeTier(lowerIds, lowerLift),
-      ...placeTier(upperIds, upperLift)
+      ...placeTier(lowerIds, lowerY),
+      ...placeTier(upperIds, upperY)
     ];
 
     const tetherLines = [];
     for (const pt of placed) {
       const g = byId[pt.id];
       if (!g) continue;
-      const halfH = (g.offsetHeight || 72) / 2;
-      const y = Math.max(topSafe + halfH, pt.y);
+      const halfH = (g.offsetHeight || 74) / 2;
+      const y = pt.y;
       g.style.left = `${pt.x.toFixed(1)}px`;
       g.style.top = `${y.toFixed(1)}px`;
       g.style.animationDelay = '';
       g.querySelectorAll('.ar-gate-name, .ar-gate-sub').forEach((el) => { el.style.translate = ''; });
       const startY = y + halfH - 2;
-      const midY = (startY + pt.sy) * 0.52;
+      const midY = (startY + pt.sy) * 0.55;
       tetherLines.push(
         `<g class="ar-tether" data-realm="${pt.id}">` +
-          `<path d="M ${pt.x.toFixed(1)} ${startY.toFixed(1)} Q ${pt.x.toFixed(1)} ${midY.toFixed(1)} ${pt.sx.toFixed(1)} ${pt.sy.toFixed(1)}" fill="none" stroke="url(#ar-tg)" stroke-width="1.2"/>` +
+          `<path d="M ${pt.x.toFixed(1)} ${startY.toFixed(1)} Q ${pt.x.toFixed(1)} ${midY.toFixed(1)} ${pt.sx.toFixed(1)} ${pt.sy.toFixed(1)}" fill="none" stroke="url(#ar-tg)" stroke-width="1.25"/>` +
           `<circle cx="${pt.sx.toFixed(1)}" cy="${pt.sy.toFixed(1)}" r="5.5" fill="url(#ar-tglow)"/>` +
           `<circle cx="${pt.sx.toFixed(1)}" cy="${pt.sy.toFixed(1)}" r="2.2" fill="#fff8de"/>` +
         `</g>`
@@ -902,7 +902,7 @@ function layoutHub() {
       tSvg.setAttribute('viewBox', `0 0 ${w} ${h}`);
       tSvg.innerHTML =
         `<defs>` +
-          `<linearGradient id="ar-tg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f1d58e" stop-opacity="0.22"/><stop offset="65%" stop-color="#f1d58e" stop-opacity="0.62"/><stop offset="100%" stop-color="#fff6dc" stop-opacity="0.95"/></linearGradient>` +
+          `<linearGradient id="ar-tg" gradientUnits="userSpaceOnUse" x1="0" y1="${topSafe.toFixed(0)}" x2="0" y2="${maxSpireY.toFixed(0)}"><stop offset="0%" stop-color="#f1d58e" stop-opacity="0.22"/><stop offset="65%" stop-color="#f1d58e" stop-opacity="0.62"/><stop offset="100%" stop-color="#fff6dc" stop-opacity="0.95"/></linearGradient>` +
           `<radialGradient id="ar-tglow"><stop offset="0%" stop-color="#fff6dc" stop-opacity="0.85"/><stop offset="100%" stop-color="#f1d58e" stop-opacity="0"/></radialGradient>` +
         `</defs>` + tetherLines.join('');
     }
@@ -2198,67 +2198,3 @@ export async function openAretoria(opts = {}) {
   try { history.pushState({ aretoria: 1 }, ''); S.pushed = true; } catch { S.pushed = false; }
   if (!S.fx) S.fx = new FX($('.ar-fx')); else S.fx.resize();
   showView('axial');
-  startLoop();
-  if (!opts.realm && arrivalDue()) preloadArrival();
-  if (!nameAsked()) {
-    // first visit (or an existing visitor who has never been asked): the prompt sits on opaque night above
-    // everything, so neither the hub nor the shrine shows through; the entrance plays once it is answered
-    openNamePrompt({ done: () => { if (S.open) { startIntro(opts.realm); $('.ar-intro').focus({ preventScroll: true }); } } });
-    return;
-  }
-  startIntro(opts.realm);
-  $('.ar-intro').focus({ preventScroll: true });
-}
-
-export function close(o = {}) {
-  if (!S.open) return;
-  const out = $('.ar-outro');
-  if (!out.hidden) return finishOutro();
-  closeDialogue(true); closePanels(); finishArrival();
-  S.introTimer.forEach(clearTimeout); S.introTimer = [];
-  $('.ar-intro').hidden = true;
-  S.closeOpts = o;
-  sound.ui('close');
-  if (o.immediate) return finishOutro();
-  out.querySelector('p').textContent = CLOSING;
-  out.hidden = false; out.className = 'ar-outro';
-  requestAnimationFrame(() => out.classList.add('play'));
-  clearTimeout(S.outroTimer); clearTimeout(S.outroHintTimer);
-  S.outroHintTimer = showNarrHint(out);
-  // Fade-in (~.6 s) + reading time, then a gentle fade out.
-  S.outroTimer = setTimeout(leaveOutro, (reduced() ? 0 : 600) + readMs(CLOSING));
-  // Keep keyboard focus inside the overlay (✕ stays reachable by Tab; Enter/Space continue).
-  out.setAttribute('tabindex', '-1');
-  out.focus({ preventScroll: true });
-}
-
-/** Continue past the closing line: short fade, then leave. */
-function leaveOutro() {
-  const out = $('.ar-outro');
-  if (out.hidden || out.classList.contains('done')) return;
-  clearTimeout(S.outroTimer);
-  if (reduced()) return finishOutro();
-  out.classList.add('done');
-  S.outroTimer = setTimeout(finishOutro, 600);
-}
-
-function finishOutro() {
-  clearTimeout(S.outroTimer); clearTimeout(S.outroHintTimer);
-  if (!S.open) return;
-  S.open = false;
-  sound.room(null);
-  cancelAnimationFrame(S.raf);
-  root.hidden = true;
-  $('.ar-outro').hidden = true; $('.ar-outro').className = 'ar-outro';
-  document.documentElement.classList.remove('ar-lock');
-  const fromPop = S.closeOpts && S.closeOpts.fromPop;
-  if (S.pushed && !fromPop) { S.pushed = false; try { history.back(); } catch { /* ignore */ } }
-  S.pushed = false;
-  $('.ar-layers').innerHTML = ''; $('.ar-realmui').innerHTML = ''; $('.ar-hubui').innerHTML = '';
-  S.view = 'axial';
-  try { window.dispatchEvent(new CustomEvent('aretoria:closed')); } catch { /* ignore */ }
-  if (S.returnFocus && S.returnFocus.focus) S.returnFocus.focus({ preventScroll: true });
-}
-
-export function isOpen() { return S.open; }
-export const closeAretoria = close;
