@@ -64,8 +64,9 @@ html.ar-lock, html.ar-lock body { overflow: hidden; height: 100%; }
   margin: 18px 0 0; font-family: var(--serif);
   font-size: 1.05rem; line-height: 1.45; color: var(--muted);
 }
+.enter-btn::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: .3; box-shadow: 0 0 30px rgba(241,213,142,.42); }
 .enter-btn {
-  margin-top: 22px; appearance: none; cursor: pointer;
+  position: relative; margin-top: 22px; appearance: none; cursor: pointer;
   border: 1px solid rgba(214, 184, 120, 0.45);
   background: linear-gradient(180deg, rgba(217,181,106,0.28), rgba(169,130,60,0.18));
   color: var(--gold-bright);
@@ -82,11 +83,12 @@ html.ar-lock, html.ar-lock body { overflow: hidden; height: 100%; }
 .landing-foot a { color: var(--gold); text-underline-offset: 2px; }
 @media (prefers-reduced-motion: no-preference) {
   .landing-mark { animation: landing-star 6s ease-in-out infinite; }
-  .enter-btn { animation: landing-glow 5.5s ease-in-out infinite; }
+  .enter-btn::after { animation: landing-glow 5.5s ease-in-out infinite; }
 }
 @keyframes landing-star { 0%, 100% { opacity: .65; transform: scale(.92); } 50% { opacity: 1; transform: scale(1.14); } }
-@keyframes landing-glow { 0%, 100% { box-shadow: 0 0 12px rgba(241,213,142,.14); } 50% { box-shadow: 0 0 30px rgba(241,213,142,.42); } }
+@keyframes landing-glow { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
-  .enter-btn { transition: none; animation: none; }
+  .enter-btn { transition: none; }
+  .enter-btn::after { animation: none; }
   .landing-mark { animation: none; }
 }

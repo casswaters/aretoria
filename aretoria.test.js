@@ -129,12 +129,12 @@ const noComments = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*
   assert('apple-mobile-web-app-title is Aretoria', /apple-mobile-web-app-title" content="Aretoria"/.test(html));
   assert('no MEC calendar / CaptainLog UI on page', !/month-grid|captains-log|panel-calendar|Modern Era Calendar/.test(html));
   assert('Irishnu mentioned as the Guide on landing', /Irishnu the Guide/.test(html));
-  assert('boot imports openAretoria and registers SW', /openAretoria/.test(boot) && /sw\.js\?v=61/.test(boot));
-  assert('SW is aretoria-v61', /aretoria-v61/.test(sw) && !/aretoria-v17/.test(sw) && !/mec-v/.test(sw) && !/captains-log/.test(sw));
+  assert('boot imports openAretoria and registers SW', /openAretoria/.test(boot) && /sw\.js\?v=62/.test(boot));
+  assert('SW is aretoria-v62', /aretoria-v62/.test(sw) && !/aretoria-v17/.test(sw) && !/mec-v/.test(sw) && !/captains-log/.test(sw));
   assert('SW precaches Aretoria code + shell', ['aretoria.js', 'aretoria-data.js', 'aretoria-art.js', 'aretoria.css', 'boot.js', 'shell.css'].every((f) => sw.includes(`./${f}`)));
   assert('SW does not precache portraits/guardians/realms', !/assets\/aretoria\/[^']*\.jpg/.test(noComments(sw)) && !/guardians\//.test(noComments(sw)) && !/realms\//.test(noComments(sw)));
-  assert('aretoria.js VERSION = 61 and imports data/art ?v=61; boot imports aretoria.js?v=61', /const VERSION = 61;/.test(src('./aretoria.js')) && /aretoria-data\.js\?v=61'/.test(src('./aretoria.js')) && /aretoria-art\.js\?v=61'/.test(src('./aretoria.js')) && /aretoria\.js\?v=61'/.test(src('./boot.js')));
-  assert('asset queries: shell.css ?v=18, boot.js + sw.js ?v=61', /shell\.css\?v=19/.test(html) && /boot\.js\?v=61/.test(html) && /sw\.js\?v=61/.test(boot) && !/\?v=27/.test(src('./aretoria.js')));
+  assert('aretoria.js VERSION = 62 and imports data/art ?v=62; boot imports aretoria.js?v=62', /const VERSION = 62;/.test(src('./aretoria.js')) && /aretoria-data\.js\?v=62'/.test(src('./aretoria.js')) && /aretoria-art\.js\?v=62'/.test(src('./aretoria.js')) && /aretoria\.js\?v=62'/.test(src('./boot.js')));
+  assert('asset queries: shell.css ?v=20, boot.js + sw.js ?v=62', /shell\.css\?v=20/.test(html) && /boot\.js\?v=62/.test(html) && /sw\.js\?v=62/.test(boot) && !/\?v=27/.test(src('./aretoria.js')));
   assert('manifest name Aretoria, scope /aretoria/', /"name": "Aretoria"/.test(src('./manifest.webmanifest')) && /"scope": "\/aretoria\/"/.test(src('./manifest.webmanifest')));
   assert('link back to Captain’s Log present', /modern-era-calendar/.test(html));
 }
@@ -456,7 +456,7 @@ const noComments = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*
   assert('the visitor name is prefilled only from a link and only when none is saved', /if \(r\.fromLink && v && !cleanName\(localStorage\.getItem\(NAME_KEY\) \|\| ''\)\)/.test(dj));
   assert('Hall offers "Use the default guide" only for a family guide; it forgets the guide and reloads the plain link', /isFamilyGuide\(\) \? `<span class="ar-hall-sep" aria-hidden="true">·<\/span><button type="button" class="ar-linkbtn" data-act="guide-default">Use the default guide<\/button>` : ''/.test(aj) && /act === 'guide-default'\) \{[\s\S]{0,200}?localStorage\.removeItem\(GUIDE_KEY\)[\s\S]{0,80}?location\.replace\(location\.pathname\)/.test(aj));
   assert('labels (card, aria, Hall, name plate, stage) use guideLabel(); long labels wrap on the card', /ar-host-name\$\{guideLabel\(\)\.length > 24 \? ' ar-host-name-long' : ''\}">\$\{esc\(guideLabel\(\)\)\}/.test(aj) && /aria-label="Speak with \$\{esc\(guideLabel\(\)\)\}/.test(aj) && /name: GUIDE\.label, title: GUIDE\.title/.test(aj) && /label: `\$\{GUIDE\.label\} \$\{GUIDE\.title\}`/.test(aj) && /\.ar-host-name\.ar-host-name-long \{ white-space: normal;/.test(src('./aretoria.css')) && !/ar-host-name-long[^}]*overflow-wrap: anywhere/.test(src('./aretoria.css')));
-  assert('the landing names the active guide', /querySelectorAll\('\.guide-name'\)\.forEach\(\(el\) => \{ el\.textContent = guideLabel\(\); \}\)/.test(bj) && /aretoria-data\.js\?v=61'/.test(bj));
+  assert('the landing names the active guide', /querySelectorAll\('\.guide-name'\)\.forEach\(\(el\) => \{ el\.textContent = guideLabel\(\); \}\)/.test(bj) && /aretoria-data\.js\?v=62'/.test(bj));
 
   console.log('\n--- v70: personal lines. Default link unchanged; family links get gentle invitations and the Creed of Aretoria ---');
   const sun = new Date(2026, 9, 4), sat1 = new Date(2026, 9, 3), last = new Date(2026, 9, 31), mon = new Date(2026, 9, 5);
@@ -491,7 +491,7 @@ const noComments = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*
   assert('speaker toggle sits in the header with a 44px phone target', /class="ar-btn ar-snd" aria-pressed="false"/.test(aj2) && /\.ar \.ar-snd \{ width: 44px; height: 44px; min-width: 44px; \}/.test(css2));
   assert('the sound module is precached for offline use', /'\.\/aretoria-audio\.js'/.test(sw2));
   assert('sound copy has no em dashes or tildes', !/[\u2014~]/.test(au));
-  assert('v72: the sound module is imported with the current cache key', /import \{ sound \} from '\.\/aretoria-audio\.js\?v=61';/.test(aj2));
+  assert('v72: the sound module is imported with the current cache key', /import \{ sound \} from '\.\/aretoria-audio\.js\?v=62';/.test(aj2));
   assert('v72: phones get a round back button (label kept for screen readers); desktop keeps "Axial hub"', /aria-label="Back to the Axial hub">‹ <span>Axial hub<\/span><\/button>/.test(aj2) && /@media \(max-width: 699px\) \{\n  \.ar \.ar-back \{ width: 44px;[^}]*\}\n  \.ar \.ar-back\[hidden\] \{ display: none; \}\n  \.ar \.ar-back span \{ display: none; \}/.test(css2));
 }
 
@@ -554,7 +554,7 @@ console.log('\n--- v79: Living Sanctuary, Quests of the Realm & Axis Oracle ---'
   const swSrc = src('./sw.js');
   const ajSrc = src('./aretoria.js');
 
-  assert('aretoria-world.js is precached by SW and imported with ?v=61', swSrc.includes("'./aretoria-world.js'") && ajSrc.includes("from './aretoria-world.js?v=61';"));
+  assert('aretoria-world.js is precached by SW and imported with ?v=62', swSrc.includes("'./aretoria-world.js'") && ajSrc.includes("from './aretoria-world.js?v=62';"));
   assert('aretoria-world.js has zero em dashes and zero tildes', !/[\u2014~]/.test(wSrc));
   assert('Shadow guardian stays unnamed in aretoria-world.js', !/Malakor|Umbra|Nyx|Mordred|Vesper/i.test(wSrc));
   assert('FX canvas supports golden pulse ripples and respects reduced motion', ajSrc.includes('pulse(x = this.w / 2') && ajSrc.includes('if (reduced()) return;'));
@@ -633,7 +633,7 @@ console.log('\n--- v80: 3D Citadel, Resonance Attunement, Crossroads & Harmonic 
   const swSrc = src('./sw.js');
   const ajSrc = src('./aretoria.js');
 
-  assert('aretoria-citadel.js is precached by SW and imported with ?v=61', swSrc.includes("'./aretoria-citadel.js'") && ajSrc.includes("from './aretoria-citadel.js?v=61';"));
+  assert('aretoria-citadel.js is precached by SW and imported with ?v=62', swSrc.includes("'./aretoria-citadel.js'") && ajSrc.includes("from './aretoria-citadel.js?v=62';"));
   assert('aretoria-citadel.js has zero em dashes and zero tildes', !/[\u2014~]/.test(citSrc));
   assert('Shadow guardian stays unnamed in aretoria-citadel.js', !/Malakor|Umbra|Nyx|Mordred|Vesper/i.test(citSrc));
   assert('3D Citadel and Attunement canvas functions are exported', /export function mountCitadel/.test(citSrc) && /export function mountAttunement/.test(citSrc));
@@ -763,7 +763,7 @@ console.log('\n--- v83: seamless breathing loops ---');
   const css83 = src('./aretoria.css'), aj83 = src('./aretoria.js'), sh83 = src('./shell.css');
   const block = css83.slice(css83.indexOf('/* ---------- v83'));
   const kf = (name, text = block) => { const m = new RegExp('@keyframes ' + name + ' \\{([^\\n]*)\\}\\s*(?:\\n|$)').exec(text); return m && m[1]; };
-  const loops = ['ar-bg-breathe', 'ar-bg-breathe-hub', 'ar-halo', 'ar-glyph', 'ar-jewel', 'ar-portrait-breathe', 'ar-sheen', 'ar-aura-breathe', 'ar-img-breathe', 'ar-ember', 'ar-star', 'ar-halo-soft', 'ar-edge-breathe'];
+  const loops = ['ar-bg-breathe', 'ar-bg-breathe-hub', 'ar-halo', 'ar-glyph', 'ar-jewel', 'ar-portrait-breathe', 'ar-sheen', 'ar-img-breathe', 'ar-glow', 'ar-star', 'ar-halo-soft', 'ar-edge-breathe'];
   const endsMatch = (body) => { const s = /0%,\s*100%\s*\{([^}]*)\}/.exec(body); return !!s && /\b50%|15%|60%/.test(body); };
   assert('every v83 breathing keyframe starts and ends on the same frame (seamless)', loops.every((n) => kf(n) && endsMatch(kf(n))));
   assert('landing breathing keyframes start and end on the same frame', ['landing-star', 'landing-glow'].every((n) => endsMatch(kf(n, sh83) || '')));
@@ -778,10 +778,30 @@ console.log('\n--- v83: seamless breathing loops ---');
   assert('backdrop breathes to 1.028 on realms and stays at 1.008 on the hub so spire jewels stay on the painted spires',
     /ar-bg-breathe \{[^\n]*scale\(1\.028\)/.test(block) && /ar-bg-breathe-hub \{[^\n]*scale\(1\.008\)/.test(block) && /\.ar\[data-realm="axial"\] \.ar-l-img \{ animation-name: ar-bg-breathe-hub/.test(block));
   assert('all v83 loops run only under no-preference and are switched off under reduce', /@media \(prefers-reduced-motion: no-preference\) \{\n  \.ar-l-img \{ animation: ar-bg-breathe/.test(block) && /@media \(prefers-reduced-motion: reduce\) \{\n  \.ar-l-img, \.ar-gate-arch::before[^}]*animation: none; \}/.test(block));
-  assert('kindled cards and advisors get an ember breath; unlit ones are not animated by v83', /\.ar-adv\.lit \.ar-frame, \.ar-vcard\.lit \.ar-vart \{ animation: ar-ember/.test(block) && !/\.ar-vcard \.ar-vart \{ animation/.test(block));
+  assert('kindled cards and advisors get an ember breath; unlit ones are not animated by v83', /\.ar-adv\.lit \.ar-frame::before, \.ar-vcard\.lit \.ar-vart::before \{ animation: ar-glow/.test(block) && !/\.ar-vcard \.ar-vart \{ animation/.test(block));
   assert('v83 copy has no em dashes or tildes', !/[\u2014~]/.test(block.replace(/~/g, '')) && !/[\u2014]/.test(block));
   assert('particle twinkle is smooth: no abs(sin) kink, and sprite size breathes with a sine', !/Math\.abs\(Math\.sin\(p\.ph \* 1\.3\)\)/.test(aj83) && aj83.includes('(1 + 0.12 * Math.sin(p.ph * 1.1))'));
   assert('mobile door spacing and tether routing code is unchanged by v83', aj83.includes('const pairDx = Math.max(24, temPt.x - humPt.x)') && aj83.includes('wisPt.x + wisPt.halfW + 10') && aj83.includes('const outerX = Math.min(w - 5'));
+}
+
+/* --- v84: art, entrance, choice layout and speed --- */
+console.log('\n--- v84: art, entrance, choice layout and speed ---');
+{
+  const css = src('./aretoria.css'), shellCss = src('./shell.css'), aj = src('./aretoria.js'), cit = src('./aretoria-citadel.js');
+  const kfs = [...(css + shellCss).matchAll(/@keyframes [\w-]+ \{[^\n]*/g)].map((m) => m[0]);
+  assert('no keyframe animates box-shadow, filter or drop-shadow (only transform and opacity, so nothing repaints per frame)', kfs.length > 20 && kfs.every((k) => !/box-shadow|drop-shadow|filter/.test(k)));
+  assert('glow loops are opacity-only layers on pseudo-elements', /@keyframes ar-glow \{ 0%, 100% \{ opacity: 0; \} 50% \{ opacity: 1; \} \}/.test(css) && /\.enter-btn::after \{ animation: landing-glow/.test(shellCss));
+  assert('the entrance has no golden arch and no speed-line rush: a slow push-in with an ivory-gold bloom',
+    !/ar-intro-arch|ar-intro-rush/.test(aj + css) && /ar-intro-zoom 1\.9s/.test(css) && /scale\(2\.4\)/.test(css) && !/#dff6ff/.test(css.replace(/\/\*[\s\S]*?\*\//g, '')) && /setTimeout\(finishIntro, 1900\)/.test(aj));
+  assert('dialogue choices: centered wrap, half width on wide screens, lone odd choice centered, full width on phones, balanced text',
+    /\.ar-dlg-choices \{ display: flex; flex-wrap: wrap; justify-content: center;/.test(css) && /flex: 0 1 calc\(50% - 4px\); text-wrap: balance;/.test(css)
+    && /\.ar-choice:only-child \{ flex-basis: 100%; \}/.test(css) && /\.ar-choice \{ flex-basis: 100%; \}/.test(css) && /\.ar-arriving \.ar-choice:not\(:only-child\) \{ flex-basis: calc\(50% - 3px\); \}/.test(css) && !/\.ar-dlg-choices \{ display: grid/.test(css));
+  assert('the hub guide card is a close-up (4:3 on desktop, 9:16 on phones)', /\.ar-guide\.ar-host-photo \{[^}]*aspect-ratio: 4 \/ 3; width: min\(15vw, 220px\);/.test(css) && /aspect-ratio: 9 \/ 16; right: 2vw/.test(css));
+  const jpegSize = (f) => { const b = readFileSync(new URL(f, import.meta.url)); let i = 2; while (i < b.length) { if (b[i] !== 0xff) { i++; continue; } const m = b[i + 1]; if (m >= 0xc0 && m <= 0xc3) return [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)]; i += 2 + b.readUInt16BE(i + 2); } return null; };
+  const cards = [['guardians/irishnu.jpg', 'guardians/mobile/irishnu.jpg'], ...['jill', 'jaycee', 'chaz'].map((g) => ['guides/' + g + '/card.jpg', 'guides/' + g + '/mobile/card.jpg'])];
+  assert('every guide card is a clean close-up at the card ratio (1024x768 desktop, 576x1024 phone)', cards.every(([d, m]) => { const a = jpegSize('./assets/aretoria/' + d), b = jpegSize('./assets/aretoria/' + m); return a && b && a[0] === 1024 && a[1] === 768 && b[0] === 576 && b[1] === 1024; }));
+  assert('canvases cap the pixel ratio at 1.5', !/Math\.min\(window\.devicePixelRatio \|\| 1, 2\)/.test(aj + cit) && /Math\.min\(window\.devicePixelRatio \|\| 1, 1\.5\)/.test(aj));
+  assert('realm backdrops are decoded while idle, and a door tap fades in 260 ms and out 380 ms', /function warmRealmArt\(\)/.test(aj) && /warmRealmArt\(\);/.test(aj) && /\}, 380\);\n  \}, 260\)\);/.test(aj) && /ar-flash\.in \{ animation: ar-flash-in \.26s/.test(css) && /ar-flash\.out \{ animation: ar-flash-out \.38s/.test(css));
 }
 
 console.log(`\n=== Results: ${passed} passed, ${failed} failed ===\n`);

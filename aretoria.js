@@ -29,19 +29,19 @@ import {
   guardianRole, guardianLine, guardianPortraitPath, irishnuPortraitPath, realmBackdropPath, HUB_ART, IRISHNU_AVATAR,
   mobileArtPath, pickArtPath, ART_MOBILE_MQ, ARRIVAL, arrivalWindow,
   NAME_KEY, NAME_ASKED_KEY, FIRST_VISIT_KEY, REALM_ORDER, NAME_MAX, NAME_FALLBACK, cleanName, nameForms, guideName, guideLabel, GUIDE_ART, GUIDE_KEY, isFamilyGuide
-} from './aretoria-data.js?v=61';
-import { SCENES, figureSvg, FIGURE_FOR, gateGlyph } from './aretoria-art.js?v=61';
-import { sound } from './aretoria-audio.js?v=61';
+} from './aretoria-data.js?v=62';
+import { SCENES, figureSvg, FIGURE_FOR, gateGlyph } from './aretoria-art.js?v=62';
+import { sound } from './aretoria-audio.js?v=62';
 import {
   ARCHETYPES, LANDMARKS, CROSSROADS, loadWorldState, saveWorldState, computeLight, realmProgress,
   kindleVirtue, dailyTrialFor, drawVirtue, forgeQuest, toggleQuestStep,
   markConsultedForRealmOrVirtue, completeQuest, removeQuest, unlockedLandmarks,
   placeLandmark, exportWorldState, importWorldState, formatCaptainsLogSummary,
   pilgrimRank, dominantTemple, chooseCrossroads, guideWhisper, sanctuary3DModel
-} from './aretoria-world.js?v=61';
-import { mountCitadel, mountAttunement } from './aretoria-citadel.js?v=61';
+} from './aretoria-world.js?v=62';
+import { mountCitadel, mountAttunement } from './aretoria-citadel.js?v=62';
 
-const VERSION = 61;
+const VERSION = 62;
 const MET_KEY = 'mec-aretoria:met-irishnu';
 const FIRST_SESSION_KEY = 'mec-aretoria:first-visit-session'; // sessionStorage: this visit (browser session) began as the first
 
@@ -239,9 +239,6 @@ function build() {
     <div class="ar-flash"></div>
     <div class="ar-intro" hidden tabindex="-1" aria-label="Entering Aretoria">
       <div class="ar-intro-img"></div>
-      <div class="ar-intro-rush"></div>
-      <svg class="ar-intro-arch" viewBox="0 0 120 170" aria-hidden="true"><defs><linearGradient id="ar-ig" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1c1"/><stop offset=".5" stop-color="#e3bf6c"/><stop offset="1" stop-color="#9c7330"/></linearGradient></defs>
-        <path d="M10 168 L10 60 A50 50 0 0 1 110 60 L110 168" fill="none" stroke="url(#ar-ig)" stroke-width="5"/><path d="M20 168 L20 62 A40 40 0 0 1 100 62 L100 168" fill="none" stroke="#fff1c1" stroke-width="1.2" opacity=".7"/></svg>
       <p class="ar-intro-line" aria-live="polite"></p>
       <div class="ar-intro-flare"></div>
       <div class="ar-narr-hint" aria-hidden="true"></div>
@@ -1071,8 +1068,8 @@ function travel(id, fromEl) {
   return new Promise((res) => setTimeout(() => {
     showView(id);
     flash.classList.remove('in'); flash.classList.add('out');
-    setTimeout(() => { flash.classList.remove('out'); res(); }, 650);
-  }, 420));
+    setTimeout(() => { flash.classList.remove('out'); res(); }, 380);
+  }, 260));
 }
 
 /* ---------- parallax + particles loop ---------- */
@@ -1117,7 +1114,7 @@ class FX {
     if (this.pulses.length > 6) this.pulses.shift();
   }
   resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     this.w = window.innerWidth; this.h = window.innerHeight;
     this.c.width = Math.round(this.w * dpr); this.c.height = Math.round(this.h * dpr);
     this.g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1957,7 +1954,7 @@ function startIntro(target) {
   const shrine = resolveArt(SHRINE_IMAGE) || SHRINE_IMAGE;
   img.style.backgroundImage = `url('${shrine}')`;
   img.dataset.arDesk = SHRINE_IMAGE;
-  // Place the zoom origin + gold arch on the shrine's glowing doorway.
+  // Place the zoom origin on the shrine's glowing doorway.
   // Desktop shrine 1707×960 (16:9 outpaint; door ≈54.09%, 47%);
   // mobile portrait crop door-centered (~50%, 46%). Intro uses cover.
   const W = window.innerWidth, H = window.innerHeight;
@@ -1967,7 +1964,6 @@ function startIntro(target) {
   const s = Math.max(W / iw, H / ih);
   const ox = (W - iw * s) / 2 + dx * iw * s, oy = (H - ih * s) / 2 + dy * ih * s;
   intro.style.setProperty('--ox', `${ox}px`); intro.style.setProperty('--oy', `${oy}px`);
-  intro.style.setProperty('--as', `${(0.24 * ih * s) / 170}`);
   $('.ar-intro-line').textContent = OPENING;
   syncSound();
   S.introTimer.forEach(clearTimeout); S.introTimer = [];
@@ -1982,14 +1978,14 @@ function startIntro(target) {
   S.introTimer.push(setTimeout(beginIntroZoom, LINE_FADE_IN_MS + hold));
 }
 
-/** Fly through the shrine doorway, then enter the hub (or the requested realm). */
+/** Drift slowly into the shrine doorway as it blooms into light, then enter the hub (or the requested realm). */
 function beginIntroZoom() {
   const intro = $('.ar-intro');
   if (intro.hidden || intro.classList.contains('zoom') || intro.classList.contains('done')) return;
   S.introTimer.forEach(clearTimeout); S.introTimer = [];
   intro.classList.add('zoom');
-  S.introTimer.push(setTimeout(() => intro.classList.add('flare'), 800));
-  S.introTimer.push(setTimeout(finishIntro, 1200));
+  S.introTimer.push(setTimeout(() => intro.classList.add('flare'), 900));
+  S.introTimer.push(setTimeout(finishIntro, 1900));
 }
 
 /** User asked to continue: play the short fly-through (or skip straight on if it is already playing / motion is reduced). */
@@ -2024,6 +2020,16 @@ const ARRIVE_UNIT = (window.CSS && CSS.supports && CSS.supports('height', '100dv
 function arrivalDue() {
   try { return !sessionStorage.getItem(ARRIVAL.sessionKey); } catch { return false; }
 }
+/** Decode every realm backdrop while the browser is idle so a door tap never waits on an image. */
+function warmRealmArt() {
+  const idle = window.requestIdleCallback || ((f) => setTimeout(f, 600));
+  idle(() => REALMS.forEach((r) => {
+    const u = resolveArt(r.realmBackdrop); if (!u) return;
+    const i = new Image(); i.decoding = 'async'; i.src = u;
+    if (i.decode) i.decode().catch(() => {});
+  }));
+}
+
 function preloadArrival() {
   [ARRIVAL.image, ARRIVAL.irishnu.src].forEach((u) => { const i = new Image(); i.decoding = 'async'; i.src = u; });
 }
@@ -2231,6 +2237,7 @@ export async function openAretoria(opts = {}) {
   showView('axial');
   startLoop();
   if (!opts.realm && arrivalDue()) preloadArrival();
+  warmRealmArt();
   if (!nameAsked()) {
     // first visit (or an existing visitor who has never been asked): the prompt sits on opaque night above
     // everything, so neither the hub nor the shrine shows through; the entrance plays once it is answered

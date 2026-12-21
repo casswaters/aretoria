@@ -50,7 +50,7 @@ export function mountCitadel(canvas, getModel, opts = {}) {
     const rect = canvas.getBoundingClientRect();
     w = Math.max(280, Math.round(rect.width || 360));
     h = Math.max(260, Math.round(rect.height || 320));
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -532,7 +532,7 @@ export function mountAttunement(canvas, { onBeat, onMiss, onComplete } = {}) {
     const rect = canvas.getBoundingClientRect();
     w = Math.max(240, Math.round(rect.width || 300));
     h = Math.max(240, Math.round(rect.height || 300));
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
