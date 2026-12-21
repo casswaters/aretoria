@@ -693,6 +693,7 @@ console.log('\n--- v81: Mobile temple-anchored arc & golden tethers ---');
     HUB_ART.mob.temples.temperance[0] < HUB_ART.mob.temples.wisdom[0] &&
     HUB_ART.mob.temples.wisdom[0] < HUB_ART.mob.temples.transcendence[0]
   );
+  assert('Transcendence tether routes cleanly around the right exterior of Wisdom\'s door', aj81.includes("pt.id === 'transcendence' && wisPt") && aj81.includes('wisPt.x + wisPt.halfW + 10'));
   assert('Shadow anchor sits front-center below the Axial rune on mobile',
     HUB_ART.mob.temples.shadow[0] === HUB_ART.mob.rune[0] && HUB_ART.mob.temples.shadow[1] > HUB_ART.mob.rune[1] + 80
   );
