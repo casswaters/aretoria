@@ -891,3 +891,17 @@ html:has(.ar:not([hidden])), html:has(.ar:not([hidden])) body { background: #050
   .ar-tilt { transform: none !important; }
   .ar-tilt::after { display: none; }
 }
+
+
+/* ---------- v81: Mobile temple-anchored staggered arc & golden spire tethers ---------- */
+.ar-tethers { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; }
+.ar-tether path { transition: opacity .2s, stroke-width .2s; }
+.ar-tether.hot path { stroke-width: 2; filter: drop-shadow(0 0 6px #fff1c1); }
+.ar-tether.hot circle { filter: drop-shadow(0 0 8px #fff6dc); }
+@media (max-width: 699px) {
+  .ar-hubgrid .ar-gate { width: auto; min-width: 58px; min-height: 44px; padding: 2px 4px; }
+  .ar-hubgrid .ar-gate-arch { width: 42px; padding: 2.5px; margin: 0 auto; }
+  .ar-hubgrid .ar-gate-name { font-size: .64rem; letter-spacing: .07em; margin-top: 3px; white-space: nowrap; }
+  .ar-hubgrid .ar-gate-sub { display: none; }
+  .ar-hubgrid .ar-gate-lit { top: -5px; left: auto; right: -4px; font-size: .56rem; padding: 1px 4px; }
+}

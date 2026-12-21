@@ -129,12 +129,12 @@ const noComments = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*
   assert('apple-mobile-web-app-title is Aretoria', /apple-mobile-web-app-title" content="Aretoria"/.test(html));
   assert('no MEC calendar / CaptainLog UI on page', !/month-grid|captains-log|panel-calendar|Modern Era Calendar/.test(html));
   assert('Irishnu mentioned as the Guide on landing', /Irishnu the Guide/.test(html));
-  assert('boot imports openAretoria and registers SW', /openAretoria/.test(boot) && /sw\.js\?v=56/.test(boot));
-  assert('SW is aretoria-v56', /aretoria-v56/.test(sw) && !/aretoria-v17/.test(sw) && !/mec-v/.test(sw) && !/captains-log/.test(sw));
+  assert('boot imports openAretoria and registers SW', /openAretoria/.test(boot) && /sw\.js\?v=57/.test(boot));
+  assert('SW is aretoria-v57', /aretoria-v57/.test(sw) && !/aretoria-v17/.test(sw) && !/mec-v/.test(sw) && !/captains-log/.test(sw));
   assert('SW precaches Aretoria code + shell', ['aretoria.js', 'aretoria-data.js', 'aretoria-art.js', 'aretoria.css', 'boot.js', 'shell.css'].every((f) => sw.includes(`./${f}`)));
   assert('SW does not precache portraits/guardians/realms', !/assets\/aretoria\/[^']*\.jpg/.test(noComments(sw)) && !/guardians\//.test(noComments(sw)) && !/realms\//.test(noComments(sw)));
-  assert('aretoria.js VERSION = 56 and imports data/art ?v=56; boot imports aretoria.js?v=56', /const VERSION = 56;/.test(src('./aretoria.js')) && /aretoria-data\.js\?v=56'/.test(src('./aretoria.js')) && /aretoria-art\.js\?v=56'/.test(src('./aretoria.js')) && /aretoria\.js\?v=56'/.test(src('./boot.js')));
-  assert('asset queries: shell.css ?v=18, boot.js + sw.js ?v=56', /shell\.css\?v=18/.test(html) && /boot\.js\?v=56/.test(html) && /sw\.js\?v=56/.test(boot) && !/\?v=27/.test(src('./aretoria.js')));
+  assert('aretoria.js VERSION = 57 and imports data/art ?v=57; boot imports aretoria.js?v=57', /const VERSION = 57;/.test(src('./aretoria.js')) && /aretoria-data\.js\?v=57'/.test(src('./aretoria.js')) && /aretoria-art\.js\?v=57'/.test(src('./aretoria.js')) && /aretoria\.js\?v=57'/.test(src('./boot.js')));
+  assert('asset queries: shell.css ?v=18, boot.js + sw.js ?v=57', /shell\.css\?v=18/.test(html) && /boot\.js\?v=57/.test(html) && /sw\.js\?v=57/.test(boot) && !/\?v=27/.test(src('./aretoria.js')));
   assert('manifest name Aretoria, scope /aretoria/', /"name": "Aretoria"/.test(src('./manifest.webmanifest')) && /"scope": "\/aretoria\/"/.test(src('./manifest.webmanifest')));
   assert('link back to Captain’s Log present', /modern-era-calendar/.test(html));
 }
@@ -163,9 +163,9 @@ const noComments = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*
   assert('desktop arc sweeps: outer pair lowest, inner pair highest', D.courage[1] > D.justice[1] && D.justice[1] > D.humanity[1]);
   assert('desktop gates sit on the bridges between plaza and temples (x 220–1060, y 280–400)', ids.slice(0, 6).every((id) => D[id][0] >= 220 && D[id][0] <= 1060 && D[id][1] >= 280 && D[id][1] <= 400));
   assert('Shadow centred on the front bridge, orb on the rune', D.shadow[0] === 640 && D.shadow[1] > HUB_ART.desk.rune[1] + 100 && HUB_ART.desk.rune[0] === 640);
-  assert('mobile hub is a grid with a painting band rect', HUB_ART.mob.layout === 'grid' && Array.isArray(HUB_ART.mob.band) && HUB_ART.mob.band.length === 4 && HUB_ART.mob.band[3] > HUB_ART.mob.rune[1] && HUB_ART.mob.band[1] < HUB_ART.mob.rune[1]);
-  assert('phone grid order is the six realms left→right; Shadow the centred 7th tile', /const HUB_GRID_ORDER = REALM_ORDER;/.test(src('./aretoria.js')) && /id === 'shadow' \? 2 : Math\.floor\(k \/ 3\)/.test(ajA) && /id === 'shadow' \? 1 : k % 3/.test(ajA));
-  assert('grid sits between the header and the painting band top', /\.ar-top'\)/.test(ajA) && /toScreen\(\[0, art\.band\[1\]\]\)/.test(ajA) && /classList\.toggle\('ar-hubgrid', mobile\)/.test(ajA));
+  assert('mobile hub is a temple-anchored arc with exact spire points and painting band', HUB_ART.mob.layout === 'arc' && HUB_ART.mob.temples && ids.every((id) => Array.isArray(HUB_ART.mob.temples[id]) && HUB_ART.mob.temples[id].length === 2) && Array.isArray(HUB_ART.mob.band) && HUB_ART.mob.band.length === 4);
+  assert('phone temple arc orders the six realms left-to-right in REALM_ORDER with Shadow on the front bridge', /const lowerIds = \[REALM_ORDER\[0\], REALM_ORDER\[2\], REALM_ORDER\[4\]\]/.test(ajA) && /const upperIds = \[REALM_ORDER\[1\], REALM_ORDER\[3\], REALM_ORDER\[5\]\]/.test(ajA) && /toScreen\(T\.shadow\)/.test(ajA));
+  assert('temple arc sits cleanly between the header and the temple spires with SVG tethers', /\.ar-top'\)/.test(ajA) && /minSpireY = Math\.min/.test(ajA) && /classList\.toggle\('ar-hubgrid', mobile\)/.test(ajA));
   assert('layoutHub maps desktop gates by realm name, Shadow on x = cx, orb on the rune', /art\.gates\[id\]/.test(ajA) && /id === 'shadow'\) x = w \/ 2/.test(ajA) && /toScreen\(art\.rune\)/.test(ajA));
   const cssG = noComments(src('./aretoria.css'));
   assert('phone grid tiles: ≥ 44px tap target, no bob, guardian names hidden ≤ 380px', /\.ar-hubgrid \.ar-gate \{ width: min\(31vw, 116px\); animation: none;/.test(cssG) && /@media \(max-width: 380px\), \(max-width: 699px\) and \(max-height: 720px\) \{[\s\S]*?\.ar-hubgrid \.ar-gate-sub \{ display: none; \}/.test(cssG));
@@ -456,7 +456,7 @@ const noComments = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*
   assert('the visitor name is prefilled only from a link and only when none is saved', /if \(r\.fromLink && v && !cleanName\(localStorage\.getItem\(NAME_KEY\) \|\| ''\)\)/.test(dj));
   assert('Hall offers "Use the default guide" only for a family guide; it forgets the guide and reloads the plain link', /isFamilyGuide\(\) \? `<span class="ar-hall-sep" aria-hidden="true">·<\/span><button type="button" class="ar-linkbtn" data-act="guide-default">Use the default guide<\/button>` : ''/.test(aj) && /act === 'guide-default'\) \{[\s\S]{0,200}?localStorage\.removeItem\(GUIDE_KEY\)[\s\S]{0,80}?location\.replace\(location\.pathname\)/.test(aj));
   assert('labels (card, aria, Hall, name plate, stage) use guideLabel(); long labels wrap on the card', /ar-host-name\$\{guideLabel\(\)\.length > 24 \? ' ar-host-name-long' : ''\}">\$\{esc\(guideLabel\(\)\)\}/.test(aj) && /aria-label="Speak with \$\{esc\(guideLabel\(\)\)\}/.test(aj) && /name: GUIDE\.label, title: GUIDE\.title/.test(aj) && /label: `\$\{GUIDE\.label\} \$\{GUIDE\.title\}`/.test(aj) && /\.ar-host-name\.ar-host-name-long \{ white-space: normal;/.test(src('./aretoria.css')) && !/ar-host-name-long[^}]*overflow-wrap: anywhere/.test(src('./aretoria.css')));
-  assert('the landing names the active guide', /querySelectorAll\('\.guide-name'\)\.forEach\(\(el\) => \{ el\.textContent = guideLabel\(\); \}\)/.test(bj) && /aretoria-data\.js\?v=56'/.test(bj));
+  assert('the landing names the active guide', /querySelectorAll\('\.guide-name'\)\.forEach\(\(el\) => \{ el\.textContent = guideLabel\(\); \}\)/.test(bj) && /aretoria-data\.js\?v=57'/.test(bj));
 
   console.log('\n--- v70: personal lines. Default link unchanged; family links get gentle invitations and the Creed of Aretoria ---');
   const sun = new Date(2026, 9, 4), sat1 = new Date(2026, 9, 3), last = new Date(2026, 9, 31), mon = new Date(2026, 9, 5);
@@ -491,7 +491,7 @@ const noComments = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*
   assert('speaker toggle sits in the header with a 44px phone target', /class="ar-btn ar-snd" aria-pressed="false"/.test(aj2) && /\.ar \.ar-snd \{ width: 44px; height: 44px; min-width: 44px; \}/.test(css2));
   assert('the sound module is precached for offline use', /'\.\/aretoria-audio\.js'/.test(sw2));
   assert('sound copy has no em dashes or tildes', !/[\u2014~]/.test(au));
-  assert('v72: the sound module is imported with the current cache key', /import \{ sound \} from '\.\/aretoria-audio\.js\?v=56';/.test(aj2));
+  assert('v72: the sound module is imported with the current cache key', /import \{ sound \} from '\.\/aretoria-audio\.js\?v=57';/.test(aj2));
   assert('v72: phones get a round back button (label kept for screen readers); desktop keeps "Axial hub"', /aria-label="Back to the Axial hub">‹ <span>Axial hub<\/span><\/button>/.test(aj2) && /@media \(max-width: 699px\) \{\n  \.ar \.ar-back \{ width: 44px;[^}]*\}\n  \.ar \.ar-back\[hidden\] \{ display: none; \}\n  \.ar \.ar-back span \{ display: none; \}/.test(css2));
 }
 
@@ -554,7 +554,7 @@ console.log('\n--- v79: Living Sanctuary, Quests of the Realm & Axis Oracle ---'
   const swSrc = src('./sw.js');
   const ajSrc = src('./aretoria.js');
 
-  assert('aretoria-world.js is precached by SW and imported with ?v=56', swSrc.includes("'./aretoria-world.js'") && ajSrc.includes("from './aretoria-world.js?v=56';"));
+  assert('aretoria-world.js is precached by SW and imported with ?v=57', swSrc.includes("'./aretoria-world.js'") && ajSrc.includes("from './aretoria-world.js?v=57';"));
   assert('aretoria-world.js has zero em dashes and zero tildes', !/[\u2014~]/.test(wSrc));
   assert('Shadow guardian stays unnamed in aretoria-world.js', !/Malakor|Umbra|Nyx|Mordred|Vesper/i.test(wSrc));
   assert('FX canvas supports golden pulse ripples and respects reduced motion', ajSrc.includes('pulse(x = this.w / 2') && ajSrc.includes('if (reduced()) return;'));
@@ -633,7 +633,7 @@ console.log('\n--- v80: 3D Citadel, Resonance Attunement, Crossroads & Harmonic 
   const swSrc = src('./sw.js');
   const ajSrc = src('./aretoria.js');
 
-  assert('aretoria-citadel.js is precached by SW and imported with ?v=56', swSrc.includes("'./aretoria-citadel.js'") && ajSrc.includes("from './aretoria-citadel.js?v=56';"));
+  assert('aretoria-citadel.js is precached by SW and imported with ?v=57', swSrc.includes("'./aretoria-citadel.js'") && ajSrc.includes("from './aretoria-citadel.js?v=57';"));
   assert('aretoria-citadel.js has zero em dashes and zero tildes', !/[\u2014~]/.test(citSrc));
   assert('Shadow guardian stays unnamed in aretoria-citadel.js', !/Malakor|Umbra|Nyx|Mordred|Vesper/i.test(citSrc));
   assert('3D Citadel and Attunement canvas functions are exported', /export function mountCitadel/.test(citSrc) && /export function mountAttunement/.test(citSrc));
@@ -677,6 +677,24 @@ console.log('\n--- v80: 3D Citadel, Resonance Attunement, Crossroads & Harmonic 
     typeof audioMod.sound.attuneComplete === 'function' &&
     typeof audioMod.sound.monumentRise === 'function' &&
     typeof audioMod.sound.crossroadsChoose === 'function'
+  );
+}
+
+
+/* --- v81: Mobile temple-anchored staggered arc & golden spire tethers --- */
+console.log('\n--- v81: Mobile temple-anchored arc & golden tethers ---');
+{
+  const aj81 = src('./aretoria.js'), css81 = src('./aretoria.css');
+  assert('mobile hub renders SVG golden tethers to temple spires', aj81.includes('<svg class="ar-tethers"') && aj81.includes('ar-tether') && css81.includes('.ar-tethers'));
+  assert('mobile temple arc coordinates are ordered left-to-right across the six temples',
+    HUB_ART.mob.temples.courage[0] < HUB_ART.mob.temples.justice[0] &&
+    HUB_ART.mob.temples.justice[0] < HUB_ART.mob.temples.humanity[0] &&
+    HUB_ART.mob.temples.humanity[0] < HUB_ART.mob.temples.temperance[0] &&
+    HUB_ART.mob.temples.temperance[0] < HUB_ART.mob.temples.wisdom[0] &&
+    HUB_ART.mob.temples.wisdom[0] < HUB_ART.mob.temples.transcendence[0]
+  );
+  assert('Shadow anchor sits front-center below the Axial rune on mobile',
+    HUB_ART.mob.temples.shadow[0] === HUB_ART.mob.rune[0] && HUB_ART.mob.temples.shadow[1] > HUB_ART.mob.rune[1] + 80
   );
 }
 
