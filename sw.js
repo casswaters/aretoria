@@ -1,5 +1,5 @@
-/* Aretoria standalone service worker: network-first app shell (aretoria-v53) */
-const CACHE = 'aretoria-v53';
+/* Aretoria standalone service worker: network-first app shell (aretoria-v54) */
+const CACHE = 'aretoria-v54';
 /* Portrait/shrine/guardian/realm images (assets/aretoria/) are deliberately NOT precached;
    they are fetched only when the portal is entered, then kept by the runtime cache. */
 const ASSETS = [
@@ -11,6 +11,7 @@ const ASSETS = [
   './aretoria-data.js',
   './aretoria-art.js',
   './aretoria-audio.js',
+  './aretoria-world.js',
   './aretoria.css',
   './manifest.webmanifest',
   './icons/icon-192.png',
