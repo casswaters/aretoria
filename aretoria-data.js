@@ -1390,7 +1390,7 @@ export const VIRTUES = [
     teach: 'Determination is the decision made once and kept every morning. It does not need to be loud. It just needs to keep showing up.',
     ask: 'What goal deserves your stubbornness right now, and what is the first move you will make on it?' }),
   V('Dignity', 'justice', 'Honoring the worth in yourself and in every person.', { portrait: P('dignity'),
-    greet: 'Be welcome, {name}. You carry yourself like someone who knows his worth. Good. Now let us make sure everyone around you is treated as though they do too.',
+    greet: 'Be welcome, {name}. You carry yourself like someone who knows your own worth. Good. Now let us make sure everyone around you is treated as though they do too.',
     teach: 'Dignity is the respect owed to every person simply for being one, yourself included. It is a quiet standard you keep even when no one is watching.',
     ask: 'Where did you, or someone near you, lose a little dignity recently? How can it be restored?' }),
   V('Empathy', 'humanity', 'Feeling with another and seeing through their eyes.', { portrait: P('empathy'),
@@ -1487,54 +1487,603 @@ export const advisorsFor = (realmId) => VIRTUES.filter((v) => v.realm === realmI
 export const advisorTitle = (v) => `Advisor of ${v.name}`;
 export const advisorKey = (iso, v) => `mec-realm:${iso}:${v.realm}:${v.slug}`;
 
-/** Rotating farewells for advisors without a custom `bless` (no shared closing formula). */
-const BLESS = [
-  (n) => `Go with ${n}, {name}. I will be here when you want counsel again.`,
-  (n) => `Carry ${n} lightly. It grows heavier with use, in the good way.`,
-  (n) => `That answer is a seed. Let ${n} water it.`,
-  (n) => `Thank you for listening, {name}. ${n.charAt(0).toUpperCase() + n.slice(1)} rarely gets such a good audience.`,
-  (n) => `Walk on. If you forget me, ${n} will find a way to remind you.`,
-  (n) => `Well spoken. Come back and tell me what ${n} changed.`,
-  (n) => `Keep that close, {name}. ${n.charAt(0).toUpperCase() + n.slice(1)} is patient, but it likes to be practiced.`
-];
+/** Bespoke greet, teach and bless voices for every virtue advisor (no generic templates). */
+const VIRTUE_VOICES = {
+  "acceptance": {
+    "bless": "Walk out with open palms, {name}. What you stop wrestling loses its power to drag you."
+  },
+  "assertiveness": {
+    "bless": "Keep your voice steady and your spine straight, {name}. Clarity is a kindness to everyone in the room."
+  },
+  "authenticity": {
+    "bless": "Leave the mask at the door, {name}. The people worth keeping want the real face."
+  },
+  "beauty": {
+    "bless": "Notice one thing nobody else slows down for today, {name}. That is where the door opens."
+  },
+  "caring": {
+    "bless": "Carry the warmth with you, {name}, and leave a little of it for your own hands tonight."
+  },
+  "cleanliness": {
+    "bless": "A clear table makes room for an honest day, {name}. Keep one corner bright."
+  },
+  "commitment": {
+    "bless": "Show up again tomorrow when the novelty is gone, {name}. That is where the anchor holds."
+  },
+  "compassion": {
+    "bless": "Move toward the ache instead of around it, {name}. A gentle hand changes the weather in a room."
+  },
+  "confidence": {
+    "bless": "Trust the miles already under your boots, {name}. You have survived harder rooms than this one."
+  },
+  "consideration": {
+    "bless": "Give the other side three honest seconds before you answer, {name}. The whole room softens when you do."
+  },
+  "contentment": {
+    "bless": "Let enough be enough before the day is over, {name}. Peace rarely shouts."
+  },
+  "cooperation": {
+    "bless": "Do not hoard the whole weight, {name}. Shared work turns strangers into builders."
+  },
+  "creativity": {
+    "bless": "Make one rough, imperfect thing before you judge it, {name}. Momentum loves a messy first draft."
+  },
+  "detachment": {
+    "bless": "Care with your whole chest and grip with loose fingers, {name}. That is how you stay free."
+  },
+  "determination": {
+    "bless": "Stay with the stone until it cracks, {name}. Most doors open one knock after everyone else left."
+  },
+  "dignity": {
+    "greet": "Be welcome, {name}. You carry yourself like someone who knows your own worth. Good. Now let us make sure everyone around you is treated as though they do too.",
+    "bless": "Hold your standard when nobody is keeping score, {name}. Self-respect is built in quiet rooms."
+  },
+  "empathy": {
+    "bless": "Listen past the sharp words to the fear underneath, {name}. Almost everyone is fighting something unseen."
+  },
+  "forgiveness": {
+    "bless": "Set the ledger down before you leave, {name}. You do not have to forget in order to travel light."
+  },
+  "resilience": {
+    "bless": "Wear the mended seams without hiding them, {name}. What bent you did not get the last word."
+  },
+  "resolve": {
+    "bless": "Stop renegotiating what you already decided, {name}. Let the choice carry you forward."
+  },
+  "reverence": {
+    "bless": "Treat the next ordinary hour as if it matters, {name}. It does."
+  },
+  "encouragement": {
+    "greet": "You look like someone who knows how heavy a quiet doubt can get, {name}. Good. Then you also know what one honest word of backing is worth.",
+    "teach": "Encouragement is not hollow flattery. It is lending someone your clear eyes on the day theirs are fogged over, naming the real strength they forgot they have.",
+    "bless": "Say the good thing out loud while they still need it, {name}. Unspoken praise helps nobody."
+  },
+  "enthusiasm": {
+    "greet": "Lean in, {name}. Half the world is pretending to be too cool to care. Here by the forge, we let the sparks fly when something actually matters.",
+    "teach": "Enthusiasm is not manic noise. It is refusing to live half-awake. When you bring real energy to honest work, it wakes up everyone standing near you.",
+    "bless": "Bring your whole pulse to the next thing you touch, {name}. Cynicism is cheap; aliveness costs courage."
+  },
+  "equanimity": {
+    "greet": "Step out of the crosswind for a minute, {name}. The lake beneath this prism stays readable only when the surface stops thrashing.",
+    "teach": "Equanimity is not numbness. You still feel the heat and the sting, but you refuse to let the weather inside your chest make decisions for your whole life.",
+    "bless": "Let the first wave pass before you speak, {name}. The second wave is almost always wiser."
+  },
+  "ethicality": {
+    "greet": "No shortcuts up here, {name}. The Prism shows every hairline crack in a clever excuse. If you came for a loophole, you picked the wrong advisor.",
+    "teach": "Ethicality is choosing the clean road when the crooked one would be faster and nobody would ever audit you. Convenience is a terrible compass.",
+    "bless": "Do the thing you will still respect at midnight, {name}. A clean conscience sleeps deep."
+  },
+  "excellence": {
+    "greet": "Look at the joinery on this arch, {name}. Even the back side nobody sees is finished smooth. That is what I care about.",
+    "teach": "Excellence is not perfectionism, which freezes you in fear of judgment. It is caring enough about the craft to give it your honest best even when the room is empty.",
+    "bless": "Leave one piece of work better than it had to be, {name}. Your hands remember the standard you keep."
+  },
+  "fairness": {
+    "greet": "Set both sides on the table, {name}, including the part that makes you look less innocent. My scale only works when nothing is hidden under a thumb.",
+    "teach": "Fairness means applying the same rule when it costs you as when it favors you. Anyone can demand justice for themselves; the real test is giving it to a rival.",
+    "bless": "Weigh people by the same measure you want when you stumble, {name}. That keeps the ground level."
+  },
+  "faith": {
+    "greet": "The bridge ahead disappears into mist, {name}, and I know your mind wants a full map before your boot moves. Sometimes the next stone only appears once you step.",
+    "teach": "Faith is not closing your eyes to facts. It is refusing to let fear write the whole future when the evidence is still unfinished.",
+    "bless": "Take the step you can see, {name}. The fog rarely clears for people standing still."
+  },
+  "flexibility": {
+    "greet": "Watch the tall reeds beside the lake, {name}. The brittle oak snaps in the gale while the reed bows, drinks the rain, and stands back up.",
+    "teach": "Flexibility keeps the destination fixed while letting the route change. Stubbornness confuses loyalty to a goal with loyalty to a broken plan.",
+    "bless": "Hold your aim steady and your methods loose, {name}. Adapting is not quitting."
+  },
+  "friendliness": {
+    "greet": "No armor needed at this table, {name}. Pull up a chair. Most people are waiting for somebody else to thaw the room first.",
+    "teach": "Friendliness is the small, brave act of offering warmth without demanding proof that you will get it back. One open face lowers ten defensive walls.",
+    "bless": "Be the first to offer a real greeting today, {name}. Someone is hoping the world is still kind."
+  },
+  "generosity": {
+    "greet": "A clenched fist cannot receive anything new, {name}. Open your hand and see how much more moves through you when you stop hoarding every scrap.",
+    "teach": "Generosity is not only about money. Giving someone your undivided ten minutes, your credit, or your patience often costs more and heals deeper.",
+    "bless": "Give something away today without keeping a receipt in your head, {name}."
+  },
+  "gentleness": {
+    "greet": "Put the hammer down for a breath, {name}. Not every knot yields to force; some only untie when your fingers stop shaking.",
+    "teach": "Gentleness is strength under control. A weak hand cannot choose to be soft; only someone with real power can decide how lightly to land.",
+    "bless": "Use half the force you think the moment requires, {name}, and watch what opens."
+  },
+  "graciousness": {
+    "greet": "Take a breath and let yourself be welcomed properly, {name}. Some travelers know how to give well, yet flinch the second anything good comes back their way.",
+    "teach": "Graciousness is dignity in both directions: offering help without condescension and receiving a gift without shrinking or keeping score.",
+    "bless": "Receive the next good thing cleanly, {name}, with a simple thank you and no apology."
+  },
+  "gratitude": {
+    "greet": "Before we ask for anything else, {name}, look at what is already standing intact around you. Most of it took more grace and labor than we remember.",
+    "teach": "Gratitude is not pretending hard things are good. It is refusing to let what is missing blind you to what is quietly holding you up.",
+    "bless": "Name one quiet gift before you sleep tonight, {name}. Attention turns ordinary days into wealth."
+  },
+  "harmony": {
+    "greet": "Listen closely, {name}. Two different notes do not have to become the same note to make a chord. They only need to stop fighting for the whole room.",
+    "teach": "Harmony is not sameness or fake agreement. It is arranging competing needs, work, rest, and loyalties so none of them starves the others.",
+    "bless": "Tune one noisy edge of your week before it grows louder, {name}."
+  },
+  "helpfulness": {
+    "greet": "Show me where the heavy crate is, {name}. Around this oasis, we do not wait for a formal speech when someone's arms are already shaking.",
+    "teach": "Helpfulness notices the practical gap and fills it without making a theater of the favor. Real help leaves the other person stronger, not indebted.",
+    "bless": "Spot one small burden you can lift quietly today, {name}, and walk away without waiting for applause."
+  },
+  "honesty": {
+    "greet": "Look me in the eye, {name}. You already know the polished version of the story. Now tell me the version you have been editing out.",
+    "teach": "Honesty starts with yourself. Half the messes people blame on bad luck began with one polite lie they told to avoid a five-minute discomfort.",
+    "bless": "Say one unvarnished truth cleanly today, {name}. Reality is sturdier than any cover story."
+  },
+  "honor": {
+    "greet": "Stand at attention a moment, {name}. Honor is not a medal pinned on by strangers. It is the quiet contract between who you claim to be and what you do in the dark.",
+    "teach": "Honor keeps vows long after the witnesses go home. When your word means something to you, people feel safe building beside you.",
+    "bless": "Guard your word like rare iron, {name}. Once bent, it takes twice the heat to straighten."
+  },
+  "hope": {
+    "greet": "I know the night has been long, {name}. Do not confuse a dark stretch of road with the end of the road. Take my lantern for a minute.",
+    "teach": "Hope is not naive wishing that nothing will go wrong. It is stubbornly planting a tree while the winter still has teeth, because spring keeps its appointments.",
+    "bless": "Keep one honest hope alive in plain sight, {name}. Even a small flame redraws the room."
+  },
+  "humility": {
+    "greet": "Take off the stilts, {name}. Nobody walks well up there, and the ground down here is much kinder to your knees.",
+    "teach": "Humility is not thinking less of yourself; it is thinking about yourself less. When you stop defending your ego, you can finally learn from anyone in the room.",
+    "bless": "Ask one honest question where you usually pretend to know, {name}. Curiosity beats pride every time."
+  },
+  "idealism": {
+    "greet": "Do not apologize for wanting a better world, {name}. Just make sure your blueprint has stairs that reach the actual dirt.",
+    "teach": "Idealism without action turns into daydreaming; action without idealism turns into drudgery. Keep the high picture, then hammer one real nail toward it.",
+    "bless": "Attach one concrete date to your favorite dream, {name}. Ideals grow teeth when they meet a calendar."
+  },
+  "integrity": {
+    "greet": "One face in the plaza, the same face behind closed doors, {name}. That is the whole architecture of this citadel.",
+    "teach": "Integrity means you do not split yourself into compartments to survive different rooms. When word, motive, and deed align, you stop leaking energy.",
+    "bless": "Close one gap between what you believe and how you spend your hours, {name}."
+  },
+  "imagination": {
+    "greet": "Every bridge in Aretoria existed in someone's head before a single stone was cut, {name}. What are you refusing to picture because it sounds too bold?",
+    "teach": "Imagination is not an escape from reality; it is the rehearsal room for a better one. You cannot build a life you have never dared to sketch.",
+    "bless": "Give a strange idea ten unedited minutes before your inner critic speaks, {name}."
+  },
+  "joyfulness": {
+    "greet": "You can put the serious face down for five minutes, {name}. Even the stars laugh when the sky clears. Being solemn is not the same as being wise.",
+    "teach": "Joyfulness is not denial of sorrow; it is defiance of despair. Letting real delight in without guilt gives you the strength to carry what is hard.",
+    "bless": "Share one genuine laugh before the day shuts its doors, {name}. Joy multiplies when handed over."
+  },
+  "justice": {
+    "greet": "Step onto the level stone, {name}. Justice is not anger dressed up as righteousness. It is steady protection for what is right, especially when the powerless are outnumbered.",
+    "teach": "Justice asks two uncomfortable questions: who is bearing a cost they did not earn, and what will you actually do about it?",
+    "bless": "Stand beside what is right even when the room goes quiet, {name}. Someone always needs a first voice."
+  },
+  "kindness": {
+    "greet": "Everyone walking through that gate is carrying at least one invisible bruise, {name}. Keep your edges soft until you know the whole story.",
+    "teach": "Kindness is not weakness or people-pleasing. It takes real steadiness to answer a sharp world with warmth that expects nothing in return.",
+    "bless": "Leave one stranger's day slightly lighter than you found it, {name}."
+  },
+  "love": {
+    "greet": "Come in out of the cold, {name}. Every other virtue in these six temples is just love wearing work boots for a different job.",
+    "teach": "Love is not a mood that visits when convenient. It is the daily decision to will another person's real good, even when they are tired, stubborn, or imperfect.",
+    "bless": "Tell someone who matters why they matter before the week slips past, {name}."
+  },
+  "loyalty": {
+    "greet": "Fair-weather friends vanish the minute the wind turns, {name}. Sit by me. I keep track of who stays when staying costs something.",
+    "teach": "Loyalty is not blind obedience; true loyalty tells a friend the hard truth in private and defends their dignity in public.",
+    "bless": "Check in on someone who stood by you when you had nothing to offer, {name}."
+  },
+  "moderation": {
+    "greet": "Look at the cup on the stone, {name}. Half full is not a lack; overflowing onto the floor is not abundance. Taste what is actually in front of you.",
+    "teach": "Moderation is knowing where pleasure turns into numbness. Too much of even a good thing dulls the appetite that made it sweet.",
+    "bless": "Stop one step before excess tonight, {name}, and notice how much clearer tomorrow feels."
+  },
+  "modesty": {
+    "greet": "Quiet work lasts longer than loud credit, {name}. You do not have to announce every brick you lay for the wall to stand.",
+    "teach": "Modesty is letting the work carry its own weight without begging the room for applause. Real competence rarely needs a trumpet.",
+    "bless": "Do one good thing this week that nobody needs to hear about from you, {name}."
+  },
+  "optimism": {
+    "greet": "Do not mistake a hard chapter for the ending, {name}. Look east; the sky always pales at the rim long before the sun clears the ridge.",
+    "teach": "Optimism is not ignoring the storm. It is looking straight at the odds and still searching for the lever that moves them.",
+    "bless": "Look for one working hinge in the hardest problem on your desk, {name}."
+  },
+  "orderliness": {
+    "greet": "Clear a square foot of ground before you swing a sword, {name}. Clutter steals attention one tiny tax at a time until your whole day is spent.",
+    "teach": "Orderliness is not rigid control. It is putting ordinary things in predictable places so your mind is free for the work that actually matters.",
+    "bless": "Bring one small corner of your world into clean order today, {name}. Your mind will thank you."
+  },
+  "passion": {
+    "greet": "Feel the heat off the coals, {name}? A banked fire keeps the hearth alive, but sooner or later you have to feed it wood if you want to forge anything.",
+    "teach": "Passion is not reckless impulse; it is caring deeply enough to endure the boring parts of the craft without losing the spark.",
+    "bless": "Give one honest hour to the work that makes you feel awake, {name}."
+  },
+  "patience": {
+    "greet": "Sit down, {name}. Checking the oven every thirty seconds only lets the heat out. Some things simply take the time they take.",
+    "teach": "Patience is not passive waiting. It is active steadiness while the roots do their unseen work underground.",
+    "bless": "Give one slow thing room to ripen without forcing it today, {name}."
+  },
+  "peace": {
+    "greet": "Drop your shoulders, {name}. Unclench your jaw. Notice how much of the battle you were carrying was only habit.",
+    "teach": "Peace is not the absence of problems. It is the refusal to let every problem colonize the quiet center of your mind.",
+    "bless": "Guard five unhurried minutes before the noise claims you, {name}."
+  },
+  "perseverance": {
+    "greet": "Still standing, {name}? Good. The middle miles are where the crowd thins out and the real builders are left alone with the work.",
+    "teach": "Perseverance is rarely dramatic. Most days it looks like showing up tired, laying three more bricks, and refusing to turn a slow week into a surrender.",
+    "bless": "Take the next unglamorous mile without staring at the whole mountain, {name}."
+  },
+  "preparedness": {
+    "greet": "Sharpen the blade while the sky is clear, {name}. Nobody learns to swim once the boat is already taking on water.",
+    "teach": "Preparedness is respect for your future self. Ten quiet minutes of foresight today saves an hour of panic tomorrow.",
+    "bless": "Set one thing ready tonight so tomorrow's version of you starts on solid ground, {name}."
+  },
+  "purposefulness": {
+    "greet": "Busy is easy, {name}. Any wind can spin a weathervane. Tell me which direction you are actually sailing.",
+    "teach": "Purposefulness strips away ten decent distractions so the one thing that truly matters gets your best hours, not your leftovers.",
+    "bless": "Put your first energy into your real aim before answering everyone else's urgency, {name}."
+  },
+  "quietudeness": {
+    "greet": "Do not rush to fill the silence, {name}. Let the room settle around you. Most of what you need to know is whispering beneath the static.",
+    "teach": "Quietudeness is an inner stillness you cultivate on purpose, so you can walk through a loud day without absorbing every frantic rhythm around you.",
+    "bless": "Take a pocket of silence with you when you leave this garden, {name}."
+  },
+  "reliability": {
+    "greet": "If you say Thursday, let it be Thursday, {name}. In a world full of big promises and late apologies, a dependable person feels like solid bedrock.",
+    "teach": "Reliability is unglamorous, repeatable trust. Keep the small commitments cleanly and people will know they can lean on you when the stakes turn real.",
+    "bless": "Deliver one thing you promised before anyone has to remind you, {name}."
+  },
+  "respect": {
+    "greet": "Every person who crosses your path is a whole universe of history you do not know yet, {name}. Step onto their ground like a guest, not an owner.",
+    "teach": "Respect honors another person's dignity and boundaries even when you strongly disagree. You can challenge an idea fiercely without shrinking the human holding it.",
+    "bless": "Speak to the hardest person in your week with the dignity you would want for yourself, {name}."
+  },
+  "responsibility": {
+    "greet": "Leave the excuses outside the gate, {name}. Blame feels good for ten seconds and leaves you powerless for ten years.",
+    "teach": "Responsibility is not beating yourself up. It is claiming the steering wheel: even when you did not cause the storm, you still own how you sail through it.",
+    "bless": "Own your piece cleanly today, {name}, and watch how fast your footing returns."
+  },
+  "selfdiscipline": {
+    "greet": "Your impulses are loud, {name}, but they are terrible architects. Sit with me and remember who actually runs this house.",
+    "teach": "Self-discipline is not self-punishment. It is choosing what you want most over what you want right this second, until the better habit starts carrying you.",
+    "bless": "Win one small argument with comfort today, {name}. The muscle grows fast."
+  },
+  "serenity": {
+    "greet": "Look at the tide pool at your feet, {name}. The ocean outside is pounding the rocks, yet right here you can count every pebble on the bottom.",
+    "teach": "Serenity is clear water in the middle of motion. You do not need the whole world to calm down before your own center steadies.",
+    "bless": "Return to the quiet center whenever the day speeds up, {name}. It is always two breaths away."
+  },
+  "service": {
+    "greet": "Ask not what status this room owes you, {name}, ask whose shoulders are aching right now. That single shift turns any hour sacred.",
+    "teach": "Service is greatness turned upside down: using your strength to make someone else's path passable without turning them into your audience.",
+    "bless": "Offer one quiet act of service this week with no strings tied to it, {name}."
+  },
+  "sincerity": {
+    "greet": "Drop the rehearsed lines, {name}. People can hear the difference between a sentence that came from your chest and one borrowed off a shelf.",
+    "teach": "Sincerity means your words carry your real weight. Say less if you must, but mean every syllable you hand to another person.",
+    "bless": "Say one plain, honest thing today with zero performance behind it, {name}."
+  },
+  "tact": {
+    "greet": "Truth is a surgical tool, {name}, not a club. Anyone can swing a club and call it honesty; skill is knowing where to place the edge so it heals instead of mangles.",
+    "teach": "Tact does not water down the truth. It chooses the timing, tone, and privacy that give the other person a real chance to hear it.",
+    "bless": "Keep the truth intact and trim the unnecessary sting, {name}."
+  },
+  "temperance": {
+    "greet": "Neither starved nor stuffed, neither frantic nor asleep, {name}. Welcome to the narrow, luminous middle where a good life actually lasts.",
+    "teach": "Temperance is the art of right proportion. Every strength becomes a flaw when pushed too far; balance is what keeps your fire from burning down the house.",
+    "bless": "Find the steady middle pace today, {name}. That is the speed you can keep for decades."
+  },
+  "tenacity": {
+    "greet": "My knuckles are scarred from holding on when the rope was wet, {name}. If the thing is worth having, do not let the first blister decide for you.",
+    "teach": "Tenacity is refusing to negotiate with discouragement. Test whether the goal is still worthy; if it is, tighten your grip and try another angle.",
+    "bless": "Stay with the worthy thing one round longer than feels comfortable, {name}."
+  },
+  "thankfulness": {
+    "greet": "Look back down the trail you walked to get here, {name}. Count the hands that steadied you, some of whom never even knew they did.",
+    "teach": "Thankfulness is memory with a warm heart. It refuses to pretend you built everything alone.",
+    "bless": "Send one overdue word of thanks before the week closes, {name}."
+  },
+  "tolerance": {
+    "greet": "Not everyone was cut from your timber, {name}, and thank goodness for that. A forest of one tree dies in the first blight.",
+    "teach": "Tolerance is not agreeing with everything. It is keeping the human bridge standing across real differences without demanding everyone mirror you.",
+    "bless": "Leave room for one person to be different from you without needing to fix them, {name}."
+  },
+  "trust": {
+    "greet": "Hand someone a glass cup and you discover what both of you are made of, {name}. Trust is fragile, and it is still the only cement strong enough to build a life on.",
+    "teach": "Trust is earned in drops and spent in buckets. Guard what others place in your hands, and have the wisdom to extend faith carefully where it is earned.",
+    "bless": "Keep one fragile thing safe today, {name}. Faithfulness builds shelter for everyone."
+  },
+  "truthfulness": {
+    "greet": "The story we tell ourselves is the hardest one to fact-check, {name}. Come sit by the light and look at what is actually there.",
+    "teach": "Truthfulness is loyalty to reality over comfort. Once you name a thing accurately, even a painful thing, you can finally deal with it.",
+    "bless": "Walk out into what is real, {name}. Reality is the only ground that holds weight."
+  },
+  "understanding": {
+    "greet": "Most arguments are two people answering different questions at full volume, {name}. Slow down and hear the map they are actually holding.",
+    "teach": "Understanding seeks the shape of a person or a problem before rushing to judge it. You do not have to endorse someone's choice to comprehend how they arrived there.",
+    "bless": "Ask one question meant to learn rather than win today, {name}."
+  },
+  "unity": {
+    "greet": "Notice how the six bridges all meet at one golden center, {name}. Separate, each realm is half a song; together, they hold up a world.",
+    "teach": "Unity does not erase individual voices. It gathers them around something larger than anyone's ego so the circle stays whole.",
+    "bless": "Mend one small rift or draw one quiet voice back into the circle, {name}."
+  },
+  "vision": {
+    "greet": "Lift your chin above the immediate inbox, {name}. From the top of this prism you can see where your current habits arrive five years from now.",
+    "teach": "Vision is not fortune-telling. It is seeing far enough down the road to notice which small choices today are quietly building tomorrow's life.",
+    "bless": "Make one decision today for the person you are becoming a year from now, {name}."
+  },
+  "wisdom": {
+    "greet": "Cleverness knows how to win an argument, {name}. Wisdom knows which arguments are not worth winning. Sit a moment.",
+    "teach": "Wisdom is knowledge seasoned by humility and lived consequences. It listens to both the head and the heart, and waits until they agree before moving.",
+    "bless": "Carry the deeper question home with you, {name}. Good questions outlast quick answers."
+  },
+  "wonder": {
+    "greet": "When did you last look at something ordinary long enough to realize how improbable it is that it exists at all, {name}?",
+    "teach": "Wonder is the antidote to sleepwalking. Familiarity makes us blind; attention turns a plain evening sky back into a miracle.",
+    "bless": "Let one ordinary thing surprise you before the day ends, {name}."
+  },
+  "xeniality": {
+    "greet": "A stranger at the gate is only a friend whose story you have not heard yet, {name}. Set an extra plate.",
+    "teach": "Xeniality is sacred hospitality: making the newcomer feel expected, safe, and seen before they have done anything to earn a seat.",
+    "bless": "Make someone feel genuinely welcome in a room where they might feel out of place, {name}."
+  },
+  "zest": {
+    "greet": "Do not drag your feet through a life this short, {name}! Strike the flint and see how much daylight is still left on the clock.",
+    "teach": "Zest is appetite for living: meeting ordinary hours with curiosity, vigor, and full presence instead of saving your energy for some mythical later.",
+    "bless": "Step into the next hour like you actually chose to be here, {name}."
+  }
+};
+for (const v of VIRTUES) {
+  const extra = VIRTUE_VOICES[v.slug];
+  if (extra) {
+    if (extra.greet) v.greet = extra.greet;
+    if (extra.teach) v.teach = extra.teach;
+    if (extra.bless) v.bless = extra.bless;
+  }
+}
 
-/** Scripted dialogue for a virtue advisor (custom lines if present, gentle defaults otherwise). */
-export function advisorDialogue(v) {
+const REALM_DIALOGUE_STYLE = {
+  courage: {
+    teachLabel: 'Speak your truth.',
+    askLabel: 'Put me to the test.',
+    visitLabel: 'I only came to stand by the forge.',
+    afterTeachAsk: 'Give me the hard question.',
+    afterTeachEnd: 'I heard enough to move.',
+    placeholder: 'Name the step you will take…',
+    saveLabel: 'Hammer it into memory',
+    silentLabel: 'Keep it behind my ribs',
+    questOpen: (v, q) => q.focus
+      ? 'You brought "' + q.focus + '" straight to the anvil, {name}. Good. Let us not dance around it.'
+      : 'You forged a quest in my name, {name}. Stand square and let us sharpen it.',
+    returnOpen: (v, cnt) => cnt >= 2
+      ? 'Back at the forge again, {name}. Your star for ' + v.name.toLowerCase() + ' is already burning hot. Good. Courage is never finished.'
+      : 'Your star already burns in the Forge of Valor, {name}. Coming back means you are ready for the next edge of ' + v.name.toLowerCase() + '.',
+    crossroadsNote: (c) => ' I remember how you stood at ' + c.title + '.'
+  },
+  justice: {
+    teachLabel: 'Weigh it for me.',
+    askLabel: 'Put the scale in front of me.',
+    visitLabel: 'I came to check my footing.',
+    afterTeachAsk: 'Ask me what needs setting right.',
+    afterTeachEnd: 'I will carry that.',
+    placeholder: 'Write what is fair and true…',
+    saveLabel: 'Set it on the record',
+    silentLabel: 'Hold it in my own court',
+    questOpen: (v, q) => q.focus
+      ? 'You brought "' + q.focus + '" onto the scales, {name}. Good. Let us weigh it without flinching.'
+      : 'You opened a quest of ' + v.name.toLowerCase() + ', {name}. Lay the facts on the stone.',
+    returnOpen: (v, cnt) => cnt >= 2
+      ? 'You keep returning to the Citadel, {name}, and your ' + v.name.toLowerCase() + ' star burns steadier each time. That is how a life stays level.'
+      : 'You already kindled ' + v.name.toLowerCase() + ' in the Citadel, {name}. Returning means you are testing it against real weight.',
+    crossroadsNote: (c) => ' The scales still remember your choice at ' + c.title + '.'
+  },
+  humanity: {
+    teachLabel: 'Tell me how it lives.',
+    askLabel: 'Ask what my heart needs to hear.',
+    visitLabel: 'I just needed the warmth.',
+    afterTeachAsk: 'Ask me your question.',
+    afterTeachEnd: 'Thank you for sitting with me.',
+    placeholder: 'Who or what comes to mind…',
+    saveLabel: 'Keep this close',
+    silentLabel: 'Carry it quietly',
+    questOpen: (v, q) => q.focus
+      ? 'You brought "' + q.focus + '" to the oasis, {name}. Sit down. We will handle it with care.'
+      : 'You are walking a quest of ' + v.name.toLowerCase() + ', {name}. Tell me who is on your heart.',
+    returnOpen: (v, cnt) => cnt >= 2
+      ? 'Welcome back to the table, {name}. You have tended ' + v.name.toLowerCase() + ' more than once now, and it shows in how you arrive.'
+      : 'Your light is already glowing in the Oasis, {name}. Coming back to ' + v.name.toLowerCase() + ' means someone else is about to feel its warmth.',
+    crossroadsNote: (c) => ' I saw the grace you chose at ' + c.title + '.'
+  },
+  temperance: {
+    teachLabel: 'Steady my footing.',
+    askLabel: 'Ask me what I am overdoing.',
+    visitLabel: 'I only came to breathe.',
+    afterTeachAsk: 'Give me the measure.',
+    afterTeachEnd: 'That is enough for now.',
+    placeholder: 'Name what you can set down or pace…',
+    saveLabel: 'Keep this measure',
+    silentLabel: 'Let it settle in silence',
+    questOpen: (v, q) => q.focus
+      ? 'You brought "' + q.focus + '" into the garden, {name}. Take one slow breath before we untangle it.'
+      : 'Your quest of ' + v.name.toLowerCase() + ' is open, {name}. Let us find the steady pace for it.',
+    returnOpen: (v, cnt) => cnt >= 2
+      ? 'Slow steps again, {name}. Returning to ' + v.name.toLowerCase() + ' is how rhythm becomes second nature.'
+      : 'Your star is already lit over the calm sea, {name}. Returning to ' + v.name.toLowerCase() + ' keeps the water clear.',
+    crossroadsNote: (c) => ' Your steadiness at ' + c.title + ' still ripples here.'
+  },
+  wisdom: {
+    teachLabel: 'Unpack this for me.',
+    askLabel: 'Turn the lens on me.',
+    visitLabel: 'I came to look into the water.',
+    afterTeachAsk: 'Give me the question worth carrying.',
+    afterTeachEnd: 'I have enough to think on.',
+    placeholder: 'Write what you see more clearly…',
+    saveLabel: 'Shelve it in the library',
+    silentLabel: 'Turn it over in silence',
+    questOpen: (v, q) => q.focus
+      ? 'You brought "' + q.focus + '" beneath the Prism, {name}. Good. Let us split the noise from the signal.'
+      : 'You opened a quest of ' + v.name.toLowerCase() + ', {name}. Let us look at it from two angles.',
+    returnOpen: (v, cnt) => cnt >= 2
+      ? 'Back beneath the Prism, {name}. Each time you revisit ' + v.name.toLowerCase() + ', the glass shows a sharper color.'
+      : 'Your star already refracts inside the Prism, {name}. Returning to ' + v.name.toLowerCase() + ' means a deeper question surfaced.',
+    crossroadsNote: (c) => ' I watched how clearly you weighed ' + c.title + '.'
+  },
+  transcendence: {
+    teachLabel: 'Lift the horizon.',
+    askLabel: 'Give me your question.',
+    visitLabel: 'I only came to look up.',
+    afterTeachAsk: 'Ask me what endures.',
+    afterTeachEnd: 'I will carry the light.',
+    placeholder: 'Name what shines or endures for you…',
+    saveLabel: 'Place it among the stars',
+    silentLabel: 'Hold it as a quiet star',
+    questOpen: (v, q) => q.focus
+      ? 'You carried "' + q.focus + '" up into the Nebula, {name}. Let us look at it from a wider sky.'
+      : 'You are walking a quest of ' + v.name.toLowerCase() + ', {name}. Let the wider sky steady your view.',
+    returnOpen: (v, cnt) => cnt >= 2
+      ? 'The Nebula brightens when you return, {name}. You have kindled ' + v.name.toLowerCase() + ' before, and the sky remembers.'
+      : 'Your star of ' + v.name.toLowerCase() + ' is already shining overhead, {name}. Come look at how far its light reaches now.',
+    crossroadsNote: (c) => ' The stars brightened when you walked ' + c.title + '.'
+  }
+};
+
+function stateSummary(ws) {
+  if (!ws || typeof ws !== 'object') return null;
+  const kindled = ws.kindled && typeof ws.kindled === 'object' ? ws.kindled : {};
+  const quests = Array.isArray(ws.quests) ? ws.quests : [];
+  const crossroads = Array.isArray(ws.crossroads) ? ws.crossroads : [];
+  const kindledCount = Object.keys(kindled).length;
+  const completedCount = quests.filter((q) => !!q.completedAt).length;
+  const light = kindledCount + completedCount * 2 + crossroads.length * 2;
+  return { kindled, quests, crossroads, kindledCount, completedCount, light };
+}
+
+/** Scripted, state-aware dialogue for a virtue advisor (works with or without worldState). */
+export function advisorDialogue(v, worldState = null) {
   const realm = REALMS.find((r) => r.id === v.realm);
-  const lname = v.name.toLowerCase();
+  const st = REALM_DIALOGUE_STYLE[v.realm] || REALM_DIALOGUE_STYLE.wisdom;
+  const ws = stateSummary(worldState);
+  let greetText = v.greet;
+  let blessText = v.bless;
+  if (ws) {
+    const activeQuest = ws.quests.find((q) => !q.completedAt && q.virtueSlug === v.slug);
+    const crMatch = ws.crossroads.find((c) => c.virtue === v.slug);
+    const kEntry = ws.kindled[v.slug];
+    if (activeQuest) {
+      greetText = st.questOpen(v, activeQuest) + (crMatch ? st.crossroadsNote(crMatch) : '');
+    } else if (kEntry) {
+      greetText = st.returnOpen(v, kEntry.count || 1) + (crMatch ? st.crossroadsNote(crMatch) : '');
+    } else if (crMatch) {
+      greetText = v.greet + st.crossroadsNote(crMatch);
+    }
+    if (ws.light >= 20) {
+      blessText = v.bless + ' Your Sanctuary is beginning to throw real light across the plaza.';
+    }
+  }
   return {
     start: 'greet',
     nodes: {
       greet: {
-        text: v.greet || `Welcome, {name}. I am the Advisor of ${v.name}, from the ${realm.name} Realm. What I hold is this: ${v.essence.charAt(0).toLowerCase()}${v.essence.slice(1)}`,
+        text: greetText,
         choices: [
-          { label: 'What do you teach?', next: 'teach' },
-          { label: 'Ask me your question.', next: 'reflect' },
-          { label: 'I only came to see you.', next: 'bless' }
+          { label: st.teachLabel, next: 'teach' },
+          { label: st.askLabel, next: 'reflect' },
+          { label: st.visitLabel, next: 'bless' }
         ]
       },
       teach: {
         text: v.teach || `${v.name}: ${v.essence} I am one of the advisors housed in the ${realm.temple}, which ${realm.guardian.name} protects.`,
         choices: [
-          { label: 'Ask me your question.', next: 'reflect' },
-          { label: 'Thank you.', next: 'bless' }
+          { label: st.afterTeachAsk, next: 'reflect' },
+          { label: st.afterTeachEnd, next: 'bless' }
         ]
       },
       reflect: {
-        text: v.ask || `Where is ${lname} missing from your days right now?`,
-        input: { placeholder: 'A sentence or two…' },
+        text: v.ask,
+        input: { placeholder: st.placeholder },
         choices: [
-          { label: 'Keep my answer', next: 'bless', save: true },
-          { label: 'Hold it in silence', next: 'bless' }
+          { label: st.saveLabel, next: 'bless', save: true },
+          { label: st.silentLabel, next: 'bless' }
         ]
       },
       bless: {
-        text: v.bless || BLESS[VIRTUES.indexOf(v) % BLESS.length](lname),
+        text: blessText,
         choices: [
-          { label: `Stay in the ${realm.name} Realm`, next: '@close' },
+          { label: 'Stay in the ' + realm.name + ' Realm', next: '@close' },
           { label: 'Return to the Axial hub', next: '@hub' }
         ]
       }
     }
   };
 }
+
+/** State-aware Guardian dialogue overlay: preserves every personal line in realm.dialogue while reacting to your journey. */
+export function guardianDialogueFor(realm, worldState = null) {
+  const ws = stateSummary(worldState);
+  if (!ws || (ws.light === 0 && !ws.quests.length)) return realm.dialogue;
+  const nodes = { ...realm.dialogue.nodes };
+  const baseGreet = nodes.greet;
+  const realmVirtues = VIRTUES.filter((v) => v.realm === realm.id);
+  const realmKindled = realmVirtues.filter((v) => !!ws.kindled[v.slug]).length;
+  const activeQuest = ws.quests.find((q) => !q.completedAt && q.realm === realm.id);
+  const realmCr = ws.crossroads.find((c) => c.realm === realm.id);
+  let dynamicGreet = null;
+  if (realm.id === SHADOW_ID) {
+    let brightest = null;
+    for (const rid of REALM_ORDER) {
+      const c = VIRTUES.filter((v) => v.realm === rid && ws.kindled[v.slug]).length;
+      if (c > 0 && (!brightest || c > brightest.c)) brightest = { id: rid, c, name: REALMS.find((r) => r.id === rid).name };
+    }
+    if (brightest && ws.crossroads.length) {
+      dynamicGreet = 'You return beneath the veil, {name}. Your ' + brightest.name + ' temple burns brightest now (' + brightest.c + ' lit), and you have walked ' + ws.crossroads.length + ' Crossroads. Every bright tower casts a longer shadow. What followed you down the bridge?';
+    } else if (brightest) {
+      dynamicGreet = 'Still water remembers your boots, {name}. ' + brightest.name + ' grows bright above (' + brightest.c + ' lit). Stand here a moment and look at what that strength can turn into if left unguarded.';
+    }
+  } else if (activeQuest) {
+    const qv = virtueBySlug(activeQuest.virtueSlug);
+    const qName = qv ? qv.name : realm.name;
+    const focusBit = activeQuest.focus ? ' ("' + activeQuest.focus + '")' : '';
+    const lines = {
+      courage: '{Name}! You brought a live quest into the Forge' + focusBit + '. ' + qName + ' is waiting at the anvil. Speak to them, then take the step before the iron cools.',
+      justice: 'Welcome back, {name}. I see your open quest of ' + qName + focusBit + ' resting on the scales. Do not leave it half-weighed. What needs setting straight?',
+      humanity: 'I am glad you came back, {name}. You are carrying a quest of ' + qName + focusBit + '. Sit by the water a moment, then speak with ' + qName + ' about who needs care.',
+      temperance: 'Easy, {name}. Your quest of ' + qName + focusBit + ' is already in motion. You do not need to force it; just bring it to ' + qName + ' and trim the noise.',
+      wisdom: 'Welcome back beneath the Prism, {name}. Your quest of ' + qName + focusBit + ' is turning in the light. Consult ' + qName + ' before you rush the choice.',
+      transcendence: 'Look up, {name}! Your quest of ' + qName + focusBit + ' has already stirred the Nebula. Speak with ' + qName + ' and let the wider sky clear your eyes.'
+    };
+    dynamicGreet = lines[realm.id] || null;
+  } else if (realmKindled > 0) {
+    const crBit = realmCr ? ' Your stand at ' + realmCr.title + ' still echoes here.' : '';
+    const one = realmKindled === 1;
+    const lines = {
+      courage: '{Name}! ' + (one ? 'Your first star burns over the Forge now.' : realmKindled + ' of my ' + realmVirtues.length + ' stars burn over the Forge now.') + crBit + ' Good steel only gets sharper with use. What battle is in front of you today?',
+      justice: 'Welcome back, {name}. ' + (one ? 'Your first star stands lit in the Citadel.' : realmKindled + ' of ' + realmVirtues.length + ' stars stand lit in the Citadel.') + crBit + ' The scales are steadier for it. What brings you here today?',
+      humanity: 'Welcome home to the Oasis, {name}. ' + (one ? 'Your first light is glowing in our garden now.' : realmKindled + ' of ' + realmVirtues.length + ' lights are glowing in our garden now.') + crBit + ' Who is on your heart today?',
+      temperance: 'Breathe, {name}. ' + (one ? 'Your first lantern is steady along the calm sea.' : realmKindled + ' of ' + realmVirtues.length + ' lanterns are steady along the calm sea.') + crBit + ' What rhythm are you tending today?',
+      wisdom: 'The Prism remembers your light, {name}: ' + (one ? 'your first color is awake here.' : realmKindled + ' of ' + realmVirtues.length + ' colors are awake here.') + crBit + ' What question are you carrying today?',
+      transcendence: 'Oh, {name}, look at the sky! ' + (one ? 'Your first star is shining in the Nebula now.' : realmKindled + ' of ' + realmVirtues.length + ' stars are shining in the Nebula now.') + crBit + ' What have you come to celebrate or hope for?'
+    };
+    dynamicGreet = lines[realm.id] || null;
+  }
+  if (dynamicGreet && dynamicGreet.length <= 295) {
+    nodes.greet = { ...baseGreet, text: dynamicGreet };
+  }
+  return { ...realm.dialogue, nodes };
+}
+

@@ -5,7 +5,7 @@ import { readFileSync, existsSync, statSync } from 'fs';
 import {
   REALMS, REALM_IDS, GUIDE, HUB, CREED, OPENING, CLOSING, VIRTUES,
   reflectionKey, ritualFor, tokenContext, fillTokens, validateAll, validateTree,
-  advisorsFor, advisorDialogue, advisorKey, slugify, PORTRAIT_DIR, SHRINE_IMAGE,
+  advisorsFor, advisorDialogue, guardianDialogueFor, advisorKey, slugify, PORTRAIT_DIR, SHRINE_IMAGE,
   GP, GPm, GUARDIAN_DIR, RP, RPm, REALM_DIR, IRISHNU_PORTRAIT, IRISHNU_AVATAR,
   SHRINE_IMAGE_MOBILE, ART_MOBILE_MQ, mobileArtPath, pickArtPath,
   guardianRole, guardianLine, guardianPortraitPath, irishnuPortraitPath, realmBackdropPath, HUB_ART,
@@ -129,12 +129,12 @@ const noComments = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*
   assert('apple-mobile-web-app-title is Aretoria', /apple-mobile-web-app-title" content="Aretoria"/.test(html));
   assert('no MEC calendar / CaptainLog UI on page', !/month-grid|captains-log|panel-calendar|Modern Era Calendar/.test(html));
   assert('Irishnu mentioned as the Guide on landing', /Irishnu the Guide/.test(html));
-  assert('boot imports openAretoria and registers SW', /openAretoria/.test(boot) && /sw\.js\?v=58/.test(boot));
-  assert('SW is aretoria-v58', /aretoria-v58/.test(sw) && !/aretoria-v17/.test(sw) && !/mec-v/.test(sw) && !/captains-log/.test(sw));
+  assert('boot imports openAretoria and registers SW', /openAretoria/.test(boot) && /sw\.js\?v=59/.test(boot));
+  assert('SW is aretoria-v59', /aretoria-v59/.test(sw) && !/aretoria-v17/.test(sw) && !/mec-v/.test(sw) && !/captains-log/.test(sw));
   assert('SW precaches Aretoria code + shell', ['aretoria.js', 'aretoria-data.js', 'aretoria-art.js', 'aretoria.css', 'boot.js', 'shell.css'].every((f) => sw.includes(`./${f}`)));
   assert('SW does not precache portraits/guardians/realms', !/assets\/aretoria\/[^']*\.jpg/.test(noComments(sw)) && !/guardians\//.test(noComments(sw)) && !/realms\//.test(noComments(sw)));
-  assert('aretoria.js VERSION = 58 and imports data/art ?v=58; boot imports aretoria.js?v=58', /const VERSION = 58;/.test(src('./aretoria.js')) && /aretoria-data\.js\?v=58'/.test(src('./aretoria.js')) && /aretoria-art\.js\?v=58'/.test(src('./aretoria.js')) && /aretoria\.js\?v=58'/.test(src('./boot.js')));
-  assert('asset queries: shell.css ?v=18, boot.js + sw.js ?v=58', /shell\.css\?v=18/.test(html) && /boot\.js\?v=58/.test(html) && /sw\.js\?v=58/.test(boot) && !/\?v=27/.test(src('./aretoria.js')));
+  assert('aretoria.js VERSION = 59 and imports data/art ?v=59; boot imports aretoria.js?v=59', /const VERSION = 59;/.test(src('./aretoria.js')) && /aretoria-data\.js\?v=59'/.test(src('./aretoria.js')) && /aretoria-art\.js\?v=59'/.test(src('./aretoria.js')) && /aretoria\.js\?v=59'/.test(src('./boot.js')));
+  assert('asset queries: shell.css ?v=18, boot.js + sw.js ?v=59', /shell\.css\?v=18/.test(html) && /boot\.js\?v=59/.test(html) && /sw\.js\?v=59/.test(boot) && !/\?v=27/.test(src('./aretoria.js')));
   assert('manifest name Aretoria, scope /aretoria/', /"name": "Aretoria"/.test(src('./manifest.webmanifest')) && /"scope": "\/aretoria\/"/.test(src('./manifest.webmanifest')));
   assert('link back to Captain’s Log present', /modern-era-calendar/.test(html));
 }
@@ -456,7 +456,7 @@ const noComments = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*
   assert('the visitor name is prefilled only from a link and only when none is saved', /if \(r\.fromLink && v && !cleanName\(localStorage\.getItem\(NAME_KEY\) \|\| ''\)\)/.test(dj));
   assert('Hall offers "Use the default guide" only for a family guide; it forgets the guide and reloads the plain link', /isFamilyGuide\(\) \? `<span class="ar-hall-sep" aria-hidden="true">·<\/span><button type="button" class="ar-linkbtn" data-act="guide-default">Use the default guide<\/button>` : ''/.test(aj) && /act === 'guide-default'\) \{[\s\S]{0,200}?localStorage\.removeItem\(GUIDE_KEY\)[\s\S]{0,80}?location\.replace\(location\.pathname\)/.test(aj));
   assert('labels (card, aria, Hall, name plate, stage) use guideLabel(); long labels wrap on the card', /ar-host-name\$\{guideLabel\(\)\.length > 24 \? ' ar-host-name-long' : ''\}">\$\{esc\(guideLabel\(\)\)\}/.test(aj) && /aria-label="Speak with \$\{esc\(guideLabel\(\)\)\}/.test(aj) && /name: GUIDE\.label, title: GUIDE\.title/.test(aj) && /label: `\$\{GUIDE\.label\} \$\{GUIDE\.title\}`/.test(aj) && /\.ar-host-name\.ar-host-name-long \{ white-space: normal;/.test(src('./aretoria.css')) && !/ar-host-name-long[^}]*overflow-wrap: anywhere/.test(src('./aretoria.css')));
-  assert('the landing names the active guide', /querySelectorAll\('\.guide-name'\)\.forEach\(\(el\) => \{ el\.textContent = guideLabel\(\); \}\)/.test(bj) && /aretoria-data\.js\?v=58'/.test(bj));
+  assert('the landing names the active guide', /querySelectorAll\('\.guide-name'\)\.forEach\(\(el\) => \{ el\.textContent = guideLabel\(\); \}\)/.test(bj) && /aretoria-data\.js\?v=59'/.test(bj));
 
   console.log('\n--- v70: personal lines. Default link unchanged; family links get gentle invitations and the Creed of Aretoria ---');
   const sun = new Date(2026, 9, 4), sat1 = new Date(2026, 9, 3), last = new Date(2026, 9, 31), mon = new Date(2026, 9, 5);
@@ -491,7 +491,7 @@ const noComments = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*
   assert('speaker toggle sits in the header with a 44px phone target', /class="ar-btn ar-snd" aria-pressed="false"/.test(aj2) && /\.ar \.ar-snd \{ width: 44px; height: 44px; min-width: 44px; \}/.test(css2));
   assert('the sound module is precached for offline use', /'\.\/aretoria-audio\.js'/.test(sw2));
   assert('sound copy has no em dashes or tildes', !/[\u2014~]/.test(au));
-  assert('v72: the sound module is imported with the current cache key', /import \{ sound \} from '\.\/aretoria-audio\.js\?v=58';/.test(aj2));
+  assert('v72: the sound module is imported with the current cache key', /import \{ sound \} from '\.\/aretoria-audio\.js\?v=59';/.test(aj2));
   assert('v72: phones get a round back button (label kept for screen readers); desktop keeps "Axial hub"', /aria-label="Back to the Axial hub">‹ <span>Axial hub<\/span><\/button>/.test(aj2) && /@media \(max-width: 699px\) \{\n  \.ar \.ar-back \{ width: 44px;[^}]*\}\n  \.ar \.ar-back\[hidden\] \{ display: none; \}\n  \.ar \.ar-back span \{ display: none; \}/.test(css2));
 }
 
@@ -554,7 +554,7 @@ console.log('\n--- v79: Living Sanctuary, Quests of the Realm & Axis Oracle ---'
   const swSrc = src('./sw.js');
   const ajSrc = src('./aretoria.js');
 
-  assert('aretoria-world.js is precached by SW and imported with ?v=58', swSrc.includes("'./aretoria-world.js'") && ajSrc.includes("from './aretoria-world.js?v=58';"));
+  assert('aretoria-world.js is precached by SW and imported with ?v=59', swSrc.includes("'./aretoria-world.js'") && ajSrc.includes("from './aretoria-world.js?v=59';"));
   assert('aretoria-world.js has zero em dashes and zero tildes', !/[\u2014~]/.test(wSrc));
   assert('Shadow guardian stays unnamed in aretoria-world.js', !/Malakor|Umbra|Nyx|Mordred|Vesper/i.test(wSrc));
   assert('FX canvas supports golden pulse ripples and respects reduced motion', ajSrc.includes('pulse(x = this.w / 2') && ajSrc.includes('if (reduced()) return;'));
@@ -633,7 +633,7 @@ console.log('\n--- v80: 3D Citadel, Resonance Attunement, Crossroads & Harmonic 
   const swSrc = src('./sw.js');
   const ajSrc = src('./aretoria.js');
 
-  assert('aretoria-citadel.js is precached by SW and imported with ?v=58', swSrc.includes("'./aretoria-citadel.js'") && ajSrc.includes("from './aretoria-citadel.js?v=58';"));
+  assert('aretoria-citadel.js is precached by SW and imported with ?v=59', swSrc.includes("'./aretoria-citadel.js'") && ajSrc.includes("from './aretoria-citadel.js?v=59';"));
   assert('aretoria-citadel.js has zero em dashes and zero tildes', !/[\u2014~]/.test(citSrc));
   assert('Shadow guardian stays unnamed in aretoria-citadel.js', !/Malakor|Umbra|Nyx|Mordred|Vesper/i.test(citSrc));
   assert('3D Citadel and Attunement canvas functions are exported', /export function mountCitadel/.test(citSrc) && /export function mountAttunement/.test(citSrc));
@@ -695,6 +695,63 @@ console.log('\n--- v81: Mobile temple-anchored arc & golden tethers ---');
   );
   assert('Shadow anchor sits front-center below the Axial rune on mobile',
     HUB_ART.mob.temples.shadow[0] === HUB_ART.mob.rune[0] && HUB_ART.mob.temples.shadow[1] > HUB_ART.mob.rune[1] + 80
+  );
+}
+
+{
+  console.log('\n--- Dialogue depth, anti-repetition & state-aware voices ---');
+  const worldMod = await import('./aretoria-world.js');
+  assert('all 81 virtues have bespoke, non-empty greet, teach, ask, and bless',
+    VIRTUES.every((v) => v.greet && v.greet.length >= 40 && v.teach && v.teach.length >= 40 && v.ask && v.ask.length >= 30 && v.bless && v.bless.length >= 30)
+  );
+  assert('zero duplicate greet, teach, ask, or bless lines across all 81 virtues',
+    new Set(VIRTUES.map((v) => v.greet)).size === 81 &&
+    new Set(VIRTUES.map((v) => v.teach)).size === 81 &&
+    new Set(VIRTUES.map((v) => v.ask)).size === 81 &&
+    new Set(VIRTUES.map((v) => v.bless)).size === 81
+  );
+  const jillCtx = tokenContext(new Date(2026, 11, 21), undefined, 'Jill');
+  assert('all 81 advisor dialogues render cleanly for family links with zero em dashes, tildes, keeper, or gendered visitor pronouns',
+    VIRTUES.every((v) => Object.values(advisorDialogue(v).nodes).every((n) => {
+      const filled = fillTokens(n.text, jillCtx);
+      return !/[\u2014~]/.test(filled) && !/\bkeeper\b/i.test(filled) && !/\{\w+\}/.test(filled) && !/knows his worth/i.test(filled);
+    }))
+  );
+  const placeholders = new Set(REALMS.filter((r) => r.id !== 'shadow').map((r) => advisorDialogue(advisorsFor(r.id)[0]).nodes.reflect.input.placeholder));
+  assert('all 6 virtue temples have distinct advisor reflection placeholders', placeholders.size === 6);
+  let dst = worldMod.emptyWorldState();
+  dst = worldMod.kindleVirtue(dst, 'honesty', '2026-12-21').state;
+  dst = worldMod.chooseCrossroads(dst, 'unspoken-truth', 'honesty', '2026-12-21').state;
+  const dfq = worldMod.forgeQuest(dst, { archetypeId: 'decision', focus: 'Pick next build', isoDate: '2026-12-21' });
+  dst = dfq.state;
+  const advRet = advisorDialogue(VIRTUES.find((v) => v.slug === 'honesty'), dst);
+  const advQ = advisorDialogue(VIRTUES.find((v) => v.slug === dfq.quest.virtueSlug), dst);
+  assert('state-aware advisorDialogue reacts to kindled virtues, Crossroads, and active quests',
+    validateTree(advRet).length === 0 && validateTree(advQ).length === 0 &&
+    advRet.nodes.greet.text !== advisorDialogue(VIRTUES.find((v) => v.slug === 'honesty')).nodes.greet.text &&
+    advRet.nodes.greet.text.includes('The Unspoken Truth') &&
+    advQ.nodes.greet.text.includes('Pick next build')
+  );
+  assert('state-aware guardianDialogueFor adapts all 7 realms (incl. unnamed Shadow) while staying phone-sized',
+    REALMS.every((r) => {
+      const gt = guardianDialogueFor(r, dst);
+      return validateTree(gt).length === 0 && gt.nodes.greet.text.length <= 300 && !/[\u2014~]/.test(gt.nodes.greet.text);
+    }) &&
+    guardianDialogueFor(REALMS.find((r) => r.id === 'shadow'), dst).nodes.greet.text.includes('Courage') &&
+    guardianDialogueFor(REALMS.find((r) => r.id === 'wisdom'), dst).nodes.greet.text.includes('Pick next build')
+  );
+  assert('dailyTrialFor uses varied realm-specific invitations instead of the old Practice X today formula',
+    !worldMod.dailyTrialFor('2026-12-21').invite.startsWith('Practice ') &&
+    !worldMod.dailyTrialFor('2026-12-22').invite.startsWith('Practice ')
+  );
+  assert('all 6 quest archetypes carry 4 distinct real-world actions',
+    worldMod.ARCHETYPES.every((a) => Array.isArray(a.acts) && a.acts.length === 4 && new Set(a.acts).size === 4)
+  );
+  const wStep1 = worldMod.guideWhisper(dst, '2026-12-21');
+  const dst2 = worldMod.markConsultedForRealmOrVirtue(dst, { virtueSlug: dfq.quest.virtueSlug }).state;
+  const wStep2 = worldMod.guideWhisper(dst2, '2026-12-21');
+  assert('guideWhisper updates dynamically as a quest advances from consult to real-world step',
+    wStep1.text !== wStep2.text && !/[\u2014~]/.test(wStep1.text) && !/[\u2014~]/.test(wStep2.text)
   );
 }
 
