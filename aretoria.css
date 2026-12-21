@@ -905,3 +905,66 @@ html:has(.ar:not([hidden])), html:has(.ar:not([hidden])) body { background: #050
   .ar-hubgrid .ar-gate-sub { display: none; }
   .ar-hubgrid .ar-gate-lit { top: -5px; left: auto; right: -4px; font-size: .56rem; padding: 1px 4px; }
 }
+
+
+/* ---------- v83: seamless breathing loops (transform, opacity and light glow only; outer anchors never move) ---------- */
+.ar-gate-arch, .ar-pill, .ar-wcard, .ar-tablet, .ar-oracle-medallion, .ar-gframe { position: relative; }
+.ar-gate:nth-child(1) { --bd: 5.5s; --bl: -1.1s; }
+.ar-gate:nth-child(2) { --bd: 6.4s; --bl: -3.7s; }
+.ar-gate:nth-child(3) { --bd: 7.3s; --bl: -2.2s; }
+.ar-gate:nth-child(4) { --bd: 8.5s; --bl: -5.9s; }
+.ar-gate:nth-child(5) { --bd: 6.9s; --bl: -0.6s; }
+.ar-gate:nth-child(6) { --bd: 7.8s; --bl: -4.4s; }
+.ar-gate:nth-child(7) { --bd: 6s; --bl: -2.9s; }
+.ar-gate-arch::before { content: ""; position: absolute; inset: -9px; border-radius: 999px 999px 14px 14px; pointer-events: none; z-index: -1; opacity: 0;
+  background: radial-gradient(closest-side, rgba(255,241,193,.55), rgba(241,213,142,.18) 62%, transparent 100%); }
+.ar-glint { visibility: hidden; }
+.ar-tether:nth-of-type(1) { --tl: -0.8s; } .ar-tether:nth-of-type(2) { --tl: -2.6s; } .ar-tether:nth-of-type(3) { --tl: -4.1s; }
+.ar-tether:nth-of-type(4) { --tl: -1.7s; } .ar-tether:nth-of-type(5) { --tl: -5.3s; } .ar-tether:nth-of-type(6) { --tl: -3.3s; } .ar-tether:nth-of-type(7) { --tl: -6.2s; }
+.ar-whisper::after, .ar-pill::after, .ar-oracle-medallion::after { content: ""; position: absolute; inset: -3px; border-radius: inherit; pointer-events: none; opacity: 0; box-shadow: 0 0 20px rgba(241,213,142,.5); }
+.ar-dlg::after, .ar-tablet::before, .ar-wcard::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
+  box-shadow: inset 0 0 0 1px rgba(255,241,193,.55), inset 0 0 26px rgba(241,213,142,.16); }
+.ar-gframe::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0;
+  background: linear-gradient(115deg, transparent 38%, rgba(255,246,220,.28) 50%, transparent 62%); }
+@media (prefers-reduced-motion: no-preference) {
+  .ar-l-img { animation: ar-bg-breathe 26s ease-in-out infinite; }
+  .ar[data-realm="axial"] .ar-l-img { animation-name: ar-bg-breathe-hub; animation-duration: 22s; }
+  .ar-gate-arch::before { animation: ar-halo var(--bd, 7s) ease-in-out var(--bl, 0s) infinite; }
+  .ar-gate-portal svg { animation: ar-glyph var(--bd, 7s) ease-in-out var(--bl, 0s) infinite; }
+  .ar-tether circle:first-of-type { transform-box: fill-box; transform-origin: center; animation: ar-jewel 6.5s ease-in-out var(--tl, 0s) infinite; }
+  .ar-tether circle:last-of-type { animation: ar-pulse 6.5s ease-in-out var(--tl, 0s) infinite; }
+  .ar-glint { visibility: visible; animation: ar-glint 9s linear var(--tl, 0s) infinite; }
+  .ar-gframe { animation: ar-portrait-breathe 7s ease-in-out infinite; }
+  .ar-gframe::after { animation: ar-sheen 11s ease-in-out infinite; }
+  .ar-dlg-portrait { animation: ar-aura-breathe 6s ease-in-out infinite; }
+  .ar-dlg-portrait img { animation: ar-img-breathe 7s ease-in-out infinite; }
+  .ar-adv:nth-child(3n+2) .ar-frame { animation-delay: -1.7s; }
+  .ar-adv:nth-child(3n) .ar-frame { animation-delay: -3.4s; }
+  .ar-adv.lit .ar-frame, .ar-vcard.lit .ar-vart { animation: ar-ember 4.8s ease-in-out infinite; }
+  .ar-adv.lit:nth-child(2n) .ar-frame, .ar-vcard.lit:nth-child(2n) .ar-vart { animation-delay: -2.4s; }
+  .ar-lit-star, .ar-whisper-dot { animation: ar-star 5.2s ease-in-out infinite; }
+  .ar-whisper::after { animation: ar-halo-soft 6.2s ease-in-out infinite; }
+  .ar-pill::after { animation: ar-halo-soft 7s ease-in-out infinite; }
+  .ar-pill:nth-child(2)::after { animation-delay: -2.3s; } .ar-pill:nth-child(3)::after { animation-delay: -4.6s; }
+  .ar-oracle-medallion::after { animation: ar-halo-soft 5.4s ease-in-out infinite; }
+  .ar-dlg::after, .ar-tablet::before, .ar-wcard::before { animation: ar-edge-breathe 7.5s ease-in-out infinite; }
+  .ar-wcard:nth-of-type(2n)::before { animation-delay: -3.2s; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ar-l-img, .ar-gate-arch::before, .ar-gate-portal svg, .ar-tether circle, .ar-glint, .ar-gframe, .ar-gframe::after, .ar-dlg-portrait, .ar-dlg-portrait img,
+  .ar-lit-star, .ar-whisper-dot, .ar-whisper::after, .ar-pill::after, .ar-oracle-medallion::after, .ar-dlg::after, .ar-tablet::before, .ar-wcard::before { animation: none; }
+}
+@keyframes ar-bg-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.028); } }
+@keyframes ar-bg-breathe-hub { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.008); } }
+@keyframes ar-halo { 0%, 100% { opacity: .2; transform: scale(.94); } 50% { opacity: .65; transform: scale(1.07); } }
+@keyframes ar-glyph { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-1.5px) scale(1.04); } }
+@keyframes ar-jewel { 0%, 100% { opacity: .55; transform: scale(.85); } 50% { opacity: 1; transform: scale(1.22); } }
+@keyframes ar-glint { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -100; } }
+@keyframes ar-portrait-breathe { 0%, 100% { transform: scale(1); filter: drop-shadow(0 0 0 rgba(241,213,142,0)); } 50% { transform: scale(1.012); filter: drop-shadow(0 0 12px rgba(241,213,142,.4)); } }
+@keyframes ar-sheen { 0%, 100% { transform: translateX(-120%); opacity: 0; } 15%, 45% { opacity: 1; } 60% { transform: translateX(120%); opacity: 0; } }
+@keyframes ar-aura-breathe { 0%, 100% { box-shadow: 0 0 20px rgba(241,213,142,.3); } 50% { box-shadow: 0 0 34px rgba(241,213,142,.62); } }
+@keyframes ar-img-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.035); } }
+@keyframes ar-ember { 0%, 100% { box-shadow: 0 0 16px rgba(241,213,142,.4); } 50% { box-shadow: 0 0 34px rgba(255,236,170,.8); } }
+@keyframes ar-star { 0%, 100% { opacity: .6; transform: scale(.9); } 50% { opacity: 1; transform: scale(1.2); } }
+@keyframes ar-halo-soft { 0%, 100% { opacity: .1; } 50% { opacity: .75; } }
+@keyframes ar-edge-breathe { 0%, 100% { opacity: .18; } 50% { opacity: .7; } }

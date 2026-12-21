@@ -5,7 +5,7 @@
 import {
   REALMS, REALM_ORDER, SHADOW_ID, VIRTUES,
   virtueBySlug, advisorTitle, guideLabel
-} from './aretoria-data.js?v=60';
+} from './aretoria-data.js?v=61';
 
 const realmById = (id) => REALMS.find((r) => r.id === id) || null;
 

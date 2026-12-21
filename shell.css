@@ -80,6 +80,13 @@ html.ar-lock, html.ar-lock body { overflow: hidden; height: 100%; }
   margin: 18px 0 0; font-size: 0.82rem; color: var(--muted);
 }
 .landing-foot a { color: var(--gold); text-underline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  .landing-mark { animation: landing-star 6s ease-in-out infinite; }
+  .enter-btn { animation: landing-glow 5.5s ease-in-out infinite; }
+}
+@keyframes landing-star { 0%, 100% { opacity: .65; transform: scale(.92); } 50% { opacity: 1; transform: scale(1.14); } }
+@keyframes landing-glow { 0%, 100% { box-shadow: 0 0 12px rgba(241,213,142,.14); } 50% { box-shadow: 0 0 30px rgba(241,213,142,.42); } }
 @media (prefers-reduced-motion: reduce) {
-  .enter-btn { transition: none; }
+  .enter-btn { transition: none; animation: none; }
+  .landing-mark { animation: none; }
 }
