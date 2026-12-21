@@ -29,19 +29,19 @@ import {
   guardianRole, guardianLine, guardianPortraitPath, irishnuPortraitPath, realmBackdropPath, HUB_ART, IRISHNU_AVATAR,
   mobileArtPath, pickArtPath, ART_MOBILE_MQ, ARRIVAL, arrivalWindow,
   NAME_KEY, NAME_ASKED_KEY, FIRST_VISIT_KEY, REALM_ORDER, NAME_MAX, NAME_FALLBACK, cleanName, nameForms, guideName, guideLabel, GUIDE_ART, GUIDE_KEY, isFamilyGuide
-} from './aretoria-data.js?v=56';
-import { SCENES, figureSvg, FIGURE_FOR, gateGlyph } from './aretoria-art.js?v=56';
-import { sound } from './aretoria-audio.js?v=56';
+} from './aretoria-data.js?v=57';
+import { SCENES, figureSvg, FIGURE_FOR, gateGlyph } from './aretoria-art.js?v=57';
+import { sound } from './aretoria-audio.js?v=57';
 import {
   ARCHETYPES, LANDMARKS, CROSSROADS, loadWorldState, saveWorldState, computeLight, realmProgress,
   kindleVirtue, dailyTrialFor, drawVirtue, forgeQuest, toggleQuestStep,
   markConsultedForRealmOrVirtue, completeQuest, removeQuest, unlockedLandmarks,
   placeLandmark, exportWorldState, importWorldState, formatCaptainsLogSummary,
   pilgrimRank, dominantTemple, chooseCrossroads, guideWhisper, sanctuary3DModel
-} from './aretoria-world.js?v=56';
-import { mountCitadel, mountAttunement } from './aretoria-citadel.js?v=56';
+} from './aretoria-world.js?v=57';
+import { mountCitadel, mountAttunement } from './aretoria-citadel.js?v=57';
 
-const VERSION = 56;
+const VERSION = 57;
 const MET_KEY = 'mec-aretoria:met-irishnu';
 const FIRST_SESSION_KEY = 'mec-aretoria:first-visit-session'; // sessionStorage: this visit (browser session) began as the first
 
@@ -295,6 +295,11 @@ function build() {
   }, { passive: false });
   // On document (capture) so Esc still works after focus falls back to <body>.
   document.addEventListener('keydown', (e) => { if (S.open) { onKey(e); if (e.key === 'Escape') e.stopPropagation(); } }, true);
+  root.addEventListener('pointerover', (e) => {
+    const g = e.target && e.target.closest && e.target.closest('.ar-gate');
+    root.querySelectorAll('.ar-tether.hot').forEach((t) => t.classList.remove('hot'));
+    if (g) { const t = root.querySelector(`.ar-tether[data-realm="${g.dataset.realm}"]`); if (t) t.classList.add('hot'); }
+  });
   root.addEventListener('pointermove', (e) => {
     if (e.pointerType && e.pointerType !== 'mouse') return; // v67 (A14): a finger tap must not leave the scene (and the card) offset
     S.tx = (e.clientX / window.innerWidth) * 2 - 1;
@@ -721,7 +726,7 @@ function renderHub() {
   $('.ar-hubui').innerHTML =
     runePortalHtml() +
     `<button type="button" class="ar-orb" data-act="creed" aria-label="Read ${esc(CREED.title)}"><span></span></button>` +
-    `<div class="ar-gates">${gates}</div>` +
+    `<svg class="ar-tethers" aria-hidden="true"></svg><div class="ar-gates">${gates}</div>` +
     guideHostHtml() +
     hubWhisperHtml(w) +
     `<div class="ar-hubbar">` +
@@ -800,30 +805,109 @@ function layoutHub() {
   const toScreen = ([ax, ay]) => [w / 2 + (ox + ax * s - w / 2) * K, h / 2 + (oy + ay * s - h / 2) * K];
   const gates = root.querySelectorAll('.ar-gate');
   root.classList.toggle('ar-hubgrid', mobile);
+  const tSvg = root.querySelector('.ar-tethers');
   if (mobile) {
-    // Phones: the six realm gates as a neat 3×2 grid in the empty sky under the title, Shadow as a centred
-    // 7th tile below it; the painted band (art.band) stays unobstructed underneath.
-    const head = root.querySelector('.ar-top');   // title + ✕ button
-    const top0 = (head ? head.getBoundingClientRect().bottom : 60) + 2;
-    const bandTop = toScreen([0, art.band[1]])[1];
-    // Rows must fit a whole tile (arch + name + guardian line) so no gate ever touches the label above it;
-    // when the sky is short, drop the guardian lines (tight) and, if needed, let the grid run into the band.
-    root.classList.remove('ar-hubgrid-tight');
-    const avail = (bandTop - 2 - top0) / 3;
-    const tileH = () => Math.max(...[...gates].map((g) => g.offsetHeight)) + 8;
-    if (avail < tileH()) root.classList.add('ar-hubgrid-tight');
-    const rowH = Math.max(avail, tileH(), 70);
-    const colW = Math.min((w - 12) / 3, 124);
-    gates.forEach((g) => {
-      const id = g.dataset.realm;            // map by realm name, never by index
-      const k = HUB_GRID_ORDER.indexOf(id);
-      const row = id === 'shadow' ? 2 : Math.floor(k / 3), col = id === 'shadow' ? 1 : k % 3;
-      g.style.left = `${w / 2 + (col - 1) * colW}px`;
-      g.style.top = `${top0 + rowH * (row + 0.5)}px`;
+    // Phones (v81): temple-anchored staggered two-tier arc with golden tethers directly to each spire.
+    const head = root.querySelector('.ar-top');
+    const topSafe = (head ? head.getBoundingClientRect().bottom : 64) + 6;
+    const guideEl = root.querySelector('.ar-guide');
+    const whisperEl = root.querySelector('.ar-whisper');
+    const guideRect = guideEl ? guideEl.getBoundingClientRect() : null;
+    const whisperRect = whisperEl ? whisperEl.getBoundingClientRect() : null;
+    const T = art.temples;
+    const byId = {};
+    gates.forEach((g) => { byId[g.dataset.realm] = g; });
+
+    // Compute exact screen anchor for each of the 6 virtue spires
+    const lowerIds = [REALM_ORDER[0], REALM_ORDER[2], REALM_ORDER[4]]; // Courage, Humanity, Wisdom
+    const upperIds = [REALM_ORDER[1], REALM_ORDER[3], REALM_ORDER[5]]; // Justice, Temperance, Transcendence
+    const padX = (id) => (id === 'transcendence' ? 48 : id === 'temperance' ? 42 : 34);
+    const minSep = Math.max(92, Math.min(118, (w - 32) / 3));
+
+    const placeTier = (ids, liftY) => {
+      const pts = ids.map((id) => {
+        const [sx, sy] = toScreen(T[id]);
+        const p = padX(id);
+        return { id, sx, sy, x: Math.min(Math.max(sx, p), w - p), y: sy - liftY, p };
+      });
+      // Enforce clean horizontal separation inside the tier while keeping doors anchored over their spires
+      for (let i = 1; i < pts.length; i++) {
+        if (pts[i].x - pts[i - 1].x < minSep) {
+          pts[i - 1].x = Math.max(pts[i - 1].p, pts[i].x - minSep);
+        }
+      }
+      for (let i = pts.length - 2; i >= 0; i--) {
+        if (pts[i + 1].x - pts[i].x < minSep) {
+          pts[i + 1].x = Math.min(w - pts[i + 1].p, pts[i].x + minSep);
+        }
+      }
+      return pts;
+    };
+
+    const minSpireY = Math.min(...REALM_ORDER.map((id) => toScreen(T[id])[1]));
+    const skyRoom = minSpireY - topSafe;
+    const lowerLift = Math.max(44, Math.min(62, skyRoom * 0.27));
+    const upperLift = Math.max(lowerLift + 76, Math.min(lowerLift + 96, skyRoom - 38));
+
+    const placed = [
+      ...placeTier(lowerIds, lowerLift),
+      ...placeTier(upperIds, upperLift)
+    ];
+
+    const tetherLines = [];
+    for (const pt of placed) {
+      const g = byId[pt.id];
+      if (!g) continue;
+      const halfH = (g.offsetHeight || 72) / 2;
+      const y = Math.max(topSafe + halfH, pt.y);
+      g.style.left = `${pt.x.toFixed(1)}px`;
+      g.style.top = `${y.toFixed(1)}px`;
       g.style.animationDelay = '';
       g.querySelectorAll('.ar-gate-name, .ar-gate-sub').forEach((el) => { el.style.translate = ''; });
-    });
+      const startY = y + halfH - 2;
+      const midY = (startY + pt.sy) * 0.52;
+      tetherLines.push(
+        `<g class="ar-tether" data-realm="${pt.id}">` +
+          `<path d="M ${pt.x.toFixed(1)} ${startY.toFixed(1)} Q ${pt.x.toFixed(1)} ${midY.toFixed(1)} ${pt.sx.toFixed(1)} ${pt.sy.toFixed(1)}" fill="none" stroke="url(#ar-tg)" stroke-width="1.2"/>` +
+          `<circle cx="${pt.sx.toFixed(1)}" cy="${pt.sy.toFixed(1)}" r="5.5" fill="url(#ar-tglow)"/>` +
+          `<circle cx="${pt.sx.toFixed(1)}" cy="${pt.sy.toFixed(1)}" r="2.2" fill="#fff8de"/>` +
+        `</g>`
+      );
+    }
+
+    // Shadow gate: anchored on the descending front-center plaza bridge, safely above Whisper and left of Irishnu
+    const shGate = byId.shadow;
+    if (shGate) {
+      const [bsx, bsy] = toScreen(T.shadow);
+      const shHalfH = (shGate.offsetHeight || 72) / 2;
+      const maxX = guideRect && guideRect.width ? guideRect.left - 44 : w - 48;
+      const shX = Math.min(Math.max(bsx, 48), maxX);
+      const maxY = whisperRect && whisperRect.height ? whisperRect.top - shHalfH - 10 : h - 130;
+      const shY = Math.min(bsy + 12, maxY);
+      shGate.style.left = `${shX.toFixed(1)}px`;
+      shGate.style.top = `${shY.toFixed(1)}px`;
+      shGate.style.animationDelay = '';
+      shGate.querySelectorAll('.ar-gate-name, .ar-gate-sub').forEach((el) => { el.style.translate = ''; });
+      const bridgeTopY = toScreen([288, 706])[1];
+      tetherLines.push(
+        `<g class="ar-tether" data-realm="shadow">` +
+          `<path d="M ${shX.toFixed(1)} ${(shY - shHalfH + 2).toFixed(1)} Q ${bsx.toFixed(1)} ${((shY - shHalfH + bridgeTopY) / 2).toFixed(1)} ${bsx.toFixed(1)} ${bridgeTopY.toFixed(1)}" fill="none" stroke="url(#ar-tg)" stroke-width="1.15" stroke-dasharray="2 3"/>` +
+          `<circle cx="${bsx.toFixed(1)}" cy="${bridgeTopY.toFixed(1)}" r="4.5" fill="url(#ar-tglow)"/>` +
+          `<circle cx="${bsx.toFixed(1)}" cy="${bridgeTopY.toFixed(1)}" r="1.9" fill="#e8dcc2"/>` +
+        `</g>`
+      );
+    }
+
+    if (tSvg) {
+      tSvg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+      tSvg.innerHTML =
+        `<defs>` +
+          `<linearGradient id="ar-tg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f1d58e" stop-opacity="0.22"/><stop offset="65%" stop-color="#f1d58e" stop-opacity="0.62"/><stop offset="100%" stop-color="#fff6dc" stop-opacity="0.95"/></linearGradient>` +
+          `<radialGradient id="ar-tglow"><stop offset="0%" stop-color="#fff6dc" stop-opacity="0.85"/><stop offset="100%" stop-color="#f1d58e" stop-opacity="0"/></radialGradient>` +
+        `</defs>` + tetherLines.join('');
+    }
   } else {
+    if (tSvg) tSvg.innerHTML = '';
     // Desktop / wide: the gates sit on a symmetric ellipse around the plaza, each on its own bridge where it
     // leaves the plaza (art.gates = arch centres in image px), so the temples stay visible beyond them.
     const topSafe = 70, botSafe = 110;

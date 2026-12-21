@@ -1139,7 +1139,7 @@ HUB.realmBackdrop = RP('axial');
  */
 export const HUB_ART = {
   desk: { w: 1280, h: 720, posX: 0.5, posY: 0.45, rune: [640, 419], gates: { courage: [269, 375], justice: [425, 328], humanity: [600, 300], temperance: [763, 306], wisdom: [919, 331], transcendence: [1038, 388], shadow: [640, 540] } },
-  mob: { w: 576, h: 1248, posX: 0.5, posY: 0.45, rune: [288, 669], layout: 'grid', band: [4, 515, 572, 800] }
+  mob: { w: 576, h: 1248, posX: 0.5, posY: 0.45, rune: [288, 669], layout: 'arc', band: [4, 515, 572, 800], temples: { courage: [43, 527], justice: [145, 527], humanity: [261, 534], temperance: [374, 527], wisdom: [481, 509], transcendence: [550, 562], shadow: [288, 780] } }
 };
 /* HUB_ART:END */
 
