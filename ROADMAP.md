@@ -55,6 +55,8 @@ Captain's Log (casswaters/modern-era-calendar) no longer carries its own copy of
 
 - Inspiration (Cassidy, 2026-11-30): Aphelion Station (https://aphelion.pplx.app), a browser arena shooter built by AI/SI agents, shared via https://x.com/beffjezos/status/2127464707946848540. Takeaway: rich real-time shader effects (glowing bolts, trails, lightning) can run in a plain browser page. Echo only, for the game-like realm idea; not a plan or a feature until Cassidy says so.
 
+- Long Haul Ledger to Aretoria Easter egg (updated 2026-12-21, replaces earlier room-with-Irishnu concept; idea only, no build yet): when a visitor zooms out past max zoom-out on the Long Haul Ledger World map, the scroll rolls itself shut and transitions into a first-person POV inside a small ship cabin. The visitor can explore the cabin and walk out onto the deck, where the ship is anchored near the Aretorian entrance. Clicking to enter starts Phase 1 (building/creating their personal guide), and then they land in Aretoria greeted by their guide just like Irishnu greets Cassidy.
+
 ## Open decisions (waiting on Cassidy)
 - None open right now.
 
